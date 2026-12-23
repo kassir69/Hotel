@@ -14,7 +14,7 @@ export default function Header({ user, onLogout }) {
   const dateStr = now.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <header className="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between shadow-sm">
+    <header className="bg-white border-b border-gray-200 pl-16 pr-3 md:px-6 py-4 flex items-center justify-between shadow-sm">
       <div>
         <p className="text-gray-400 text-xs capitalize">{dateStr}</p>
         <h2 className="text-gray-800 font-semibold text-sm mt-0.5">

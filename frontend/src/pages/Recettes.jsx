@@ -213,6 +213,28 @@ export default function Recettes() {
 
   const annulationATemps = aAnnuler && (erreurSaisie || aAnnuler.dateDebut.slice(0, 10) >= jourUTC(2));
 
+  const actions = (r) => (
+    <>
+                    <button onClick={() => telechargerRecu(r)} className="text-blue-700 hover:underline">Reçu</button>
+                    {r.annulationTardive ? <span className="text-red-500">Annulée trop tard</span> : (
+                      <>
+                        {!r.arriveeLe && r.dateDebut.slice(0, 10) <= jourUTC() && (
+                          <button onClick={() => arriver(r)} className="bg-green-600 text-white px-3 py-1 rounded-lg">Arrivé</button>
+                        )}
+                        {r.arriveeLe && !r.departLe && (
+                          <button onClick={() => partir(r)} className="bg-primary text-white px-3 py-1 rounded-lg">Parti</button>
+                        )}
+                        {r.departLe && <span className="text-gray-400">Parti</span>}
+                        <button onClick={() => ouvrirArgent(r)} className="text-green-700 hover:underline">Paiement</button>
+                        {!r.departLe && <button onClick={() => ouvrirModification(r)} className="text-secondary hover:underline">Modifier</button>}
+                        {!r.departLe && (!r.arriveeLe || admin) && (
+                          <button onClick={() => { setAAnnuler(r); setMotif(""); setErreurSaisie(false); setMode(r.modePaiement || "Comptant"); }} className="text-red-500 hover:text-red-700">Annuler</button>
+                        )}
+                      </>
+                    )}
+    </>
+  );
+
   const champ = "w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-primary";
   const caseErreur = admin && (
     <label className="flex items-center gap-2 text-xs text-gray-500">
@@ -260,7 +282,7 @@ export default function Recettes() {
       {partant && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4">
           <form onSubmit={e => { e.preventDefault(); appeler(partant, "depart", "PATCH", { motif: motifSolde }, () => setPartant(null)); }}
-            className="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl">
+            className="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="font-display text-lg text-primary font-bold">Départ de {partant.nom}</h3>
             <p className="text-sm font-bold text-red-600">
               Compte non soldé : {partant.montantTotal > paye(partant) ? "reste à payer" : "à rembourser"} {F(Math.abs(partant.montantTotal - paye(partant)))}
@@ -354,7 +376,7 @@ export default function Recettes() {
       {/* Fenêtre de modification du séjour */}
       {aModifier && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4">
-          <form onSubmit={confirmerModification} className="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl">
+          <form onSubmit={confirmerModification} className="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="font-display text-lg text-primary font-bold">Modifier le séjour</h3>
             <p className="text-sm text-gray-600">
               {aModifier.nom} — chambre #{aModifier.numChambre} — arrivée le {formatDate(aModifier.dateDebut)}
@@ -394,7 +416,7 @@ export default function Recettes() {
       {/* Fenêtre d'annulation */}
       {aAnnuler && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4">
-          <form onSubmit={confirmerAnnulation} className="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl">
+          <form onSubmit={confirmerAnnulation} className="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="font-display text-lg text-primary font-bold">Annuler la réservation</h3>
             <p className="text-sm text-gray-600">
               {aAnnuler.nom} — chambre #{aAnnuler.numChambre} — {aAnnuler.montantTotal?.toLocaleString("fr-FR")} F
@@ -548,12 +570,33 @@ export default function Recettes() {
             </span>
           </div>
         )}
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100" style={{ maxHeight: "420px", overflowY: "auto" }}>
+        {/* Téléphone : une carte par réservation */}
+        <div className="md:hidden space-y-3">
+          {resFiltrees.length === 0 && <p className="text-gray-400 text-sm">Aucune réservation.</p>}
+          {resFiltrees.map(r => (
+            <div key={r._id} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-2">
+              <div className="flex justify-between gap-3">
+                <p className="font-bold text-gray-800">{r.nom}</p>
+                <p className="font-bold text-primary whitespace-nowrap">Chambre #{r.numChambre}</p>
+              </div>
+              <p className="text-sm text-gray-500">{r.telephone} — {r.chambreType}</p>
+              <p className="text-sm text-gray-600">{formatDate(r.dateDebut)} → {formatDate(r.dateDepart)} ({r.nuits}n)</p>
+              <p className="text-sm">
+                <b className="text-green-700">{F(r.montantTotal)}</b> ({r.modePaiement || "—"}) —{" "}
+                {r.montantTotal === paye(r) ? <span className="text-gray-400">Soldé</span>
+                  : r.montantTotal > paye(r) ? <b className="text-red-600">Reste {F(r.montantTotal - paye(r))}</b>
+                  : <b className="text-blue-700">Rendre {F(paye(r) - r.montantTotal)}</b>}
+              </p>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-2 border-t border-gray-100 text-sm font-semibold">{actions(r)}</div>
+            </div>
+          ))}
+        </div>
+        <div className="hidden md:block bg-white rounded-2xl shadow-sm border border-gray-100 overflow-auto" style={{ maxHeight: "420px" }}>
           <table className="min-w-full">
-            <thead className="bg-primary text-white sticky top-0">
+            <thead className="bg-primary text-white sticky top-0 z-10">
               <tr>
                 {["#","Client","Téléphone","Chambre","Arrivée","Départ","Nuits","Montant","Reste","Paiement","Action"].map(h => (
-                  <th key={h} className="py-3 px-3 text-left text-xs font-semibold uppercase tracking-wider">{h}</th>
+                  <th key={h} className={`py-3 px-3 text-left text-xs font-semibold uppercase tracking-wider ${h === "Action" ? "sticky right-0 bg-primary" : ""}`}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -581,24 +624,8 @@ export default function Recettes() {
                       "bg-gray-100 text-gray-600"
                     }`}>{r.modePaiement || "—"}</span>
                   </td>
-                  <td className="py-3 px-3 whitespace-nowrap space-x-3 text-xs font-semibold">
-                    <button onClick={() => telechargerRecu(r)} className="text-blue-700 hover:underline">Reçu</button>
-                    {r.annulationTardive ? <span className="text-red-500">Annulée trop tard</span> : (
-                      <>
-                        {!r.arriveeLe && r.dateDebut.slice(0, 10) <= jourUTC() && (
-                          <button onClick={() => arriver(r)} className="bg-green-600 text-white px-3 py-1 rounded-lg">Arrivé</button>
-                        )}
-                        {r.arriveeLe && !r.departLe && (
-                          <button onClick={() => partir(r)} className="bg-primary text-white px-3 py-1 rounded-lg">Parti</button>
-                        )}
-                        {r.departLe && <span className="text-gray-400">Parti</span>}
-                        <button onClick={() => ouvrirArgent(r)} className="text-green-700 hover:underline">Paiement</button>
-                        {!r.departLe && <button onClick={() => ouvrirModification(r)} className="text-secondary hover:underline">Modifier</button>}
-                        {!r.departLe && (!r.arriveeLe || admin) && (
-                          <button onClick={() => { setAAnnuler(r); setMotif(""); setErreurSaisie(false); setMode(r.modePaiement || "Comptant"); }} className="text-red-500 hover:text-red-700">Annuler</button>
-                        )}
-                      </>
-                    )}
+                  <td className="py-2 px-3 sticky right-0 bg-white shadow-[-6px_0_8px_-6px_rgba(0,0,0,0.15)]">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-semibold w-[190px]">{actions(r)}</div>
                   </td>
                 </tr>
               )) : (

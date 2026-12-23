@@ -52,7 +52,7 @@ export default function Demandes() {
     <div className="p-6 space-y-5">
       <div>
         <h1 className="font-display text-2xl text-gray-800 font-bold">Demandes en ligne</h1>
-        <p className="text-gray-500 text-sm mt-1">Lien à partager aux clients : <a href={lien} target="_blank" rel="noreferrer" className="text-secondary underline">{lien}</a></p>
+        <p className="text-gray-500 text-sm mt-1">Lien à partager aux clients : <a href={lien} target="_blank" rel="noreferrer" className="text-secondary underline break-all">{lien}</a></p>
       </div>
 
       {message && <p className="text-red-600 text-sm">{message}</p>}
@@ -73,7 +73,7 @@ export default function Demandes() {
             <p>Chambre #{d.numChambre} {d.chambreType} : du {date(d.dateDebut)} au {date(d.dateDepart)}</p>
             <p>{d.montantTotal.toLocaleString("fr-FR")} FCFA — expire le {new Date(d.expireLe).toLocaleString("fr-FR")}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <input type="number" min="0" max={d.montantTotal} value={recus[d._id] ?? ""} placeholder="Reçu (F)" aria-label="Montant reçu"
               onChange={e => setRecus({ ...recus, [d._id]: e.target.value })}
               className="w-28 border border-gray-200 rounded-lg px-3 py-2 text-xs" />

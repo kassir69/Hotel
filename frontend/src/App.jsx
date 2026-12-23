@@ -45,9 +45,9 @@ function App() {
 
   return (
     <Router>
-      <div className="flex h-screen overflow-hidden">
+      <div className="flex h-[100dvh] overflow-hidden">
         {isLoggedIn && !pagePublique && <Sidebar user={user} />}
-        <div className="flex-1 flex flex-col min-h-0">
+        <div className="flex-1 flex flex-col min-h-0 min-w-0">
           {isLoggedIn && !pagePublique && <Header user={user} onLogout={handleLogout} />}
           <main className="flex-1 overflow-y-auto bg-[#f8f5f0]">
             <Routes>
