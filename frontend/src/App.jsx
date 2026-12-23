@@ -5,7 +5,6 @@ import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
 import PrivateRoute from "./components/PrivateRoute";
 import Login from "./pages/Login";
-import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import Recettes from "./pages/Recettes";
 import Depenses from "./pages/Depenses";
@@ -46,7 +45,6 @@ function App() {
           <main className="flex-1 overflow-y-auto bg-[#f8f5f0]">
             <Routes>
               <Route path="/login"    element={!isLoggedIn ? <Login onLogin={handleLogin} /> : <Navigate to="/" />} />
-              <Route path="/register" element={!isLoggedIn ? <Register /> : <Navigate to="/" />} />
 
               <Route path="/"         element={<PrivateRoute user={user}><Dashboard /></PrivateRoute>} />
               <Route path="/recettes" element={<PrivateRoute user={user}><Recettes /></PrivateRoute>} />

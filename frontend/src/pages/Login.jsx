@@ -1,6 +1,6 @@
 // pages/Login.jsx
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -60,13 +60,7 @@ export default function Login({ onLogin }) {
             className="w-full bg-primary text-white py-3 rounded-lg font-semibold hover:bg-red-900 transition disabled:opacity-60">
             {loading ? "Connexion..." : "Se connecter"}
           </button>
-        </form>
-
-        <p className="text-center text-sm text-gray-500 mt-6">
-          Pas encore de compte ?{" "}
-          <Link to="/register" className="text-secondary font-semibold hover:underline">Créer un compte</Link>
-        </p>
-      </div>
+        </form>      </div>
     </div>
   );
 }

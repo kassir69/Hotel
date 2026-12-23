@@ -1,14 +1,45 @@
 // pages/admin/GestionUtilisateurs.jsx
 import { useState, useEffect } from "react";
-import { Trash2, Shield, User } from "lucide-react";
+import { Trash2, Shield, UserPlus } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
+const VIDE = { name: "", email: "", password: "", role: "receptionniste" };
 
 export default function GestionUtilisateurs() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const token = localStorage.getItem("token");
   const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+
+  const [form, setForm] = useState(VIDE);
+  const [message, setMessage] = useState(null); // { ok, texte }
+  const [envoi, setEnvoi] = useState(false);
+
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+
+  const ajouter = async (e) => {
+    e.preventDefault();
+    setMessage(null); setEnvoi(true);
+    try {
+      const res = await fetch(`${API}/api/auth/register`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
+      setMessage({ ok: true, texte: data.message });
+      setForm(VIDE);
+      fetchUsers();
+    } catch (err) {
+      setMessage({ ok: false, texte: err.message });
+    } finally {
+      setEnvoi(false);
+    }
+  };
+
+  const champ = "w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-primary";
 
   const fetchUsers = () => {
     fetch(`${API}/api/admin/users`, { headers: { Authorization: `Bearer ${token}` } })
@@ -41,6 +72,23 @@ export default function GestionUtilisateurs() {
         <h1 className="font-display text-2xl text-gray-800 font-bold">Gestion des utilisateurs</h1>
         <p className="text-gray-400 text-sm mt-1">Gérez les comptes et rôles des réceptionnistes</p>
       </div>
+
+      <form onSubmit={ajouter} className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-4">
+        <h2 className="font-semibold text-gray-800 text-sm flex items-center gap-2"><UserPlus size={16} /> Ajouter un utilisateur</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <input name="name" placeholder="Nom complet" value={form.name} onChange={handleChange} required className={champ} />
+          <input type="email" name="email" placeholder="Email" value={form.email} onChange={handleChange} required autoComplete="off" className={champ} />
+          <input type="password" name="password" placeholder="Mot de passe (6 caractères min.)" value={form.password} onChange={handleChange} required minLength={6} autoComplete="new-password" className={champ} />
+          <select name="role" value={form.role} onChange={handleChange} className={champ}>
+            <option value="receptionniste">Réceptionniste</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        {message && <p className={`text-sm ${message.ok ? "text-green-600" : "text-red-600"}`}>{message.texte}</p>}
+        <button type="submit" disabled={envoi} className="bg-primary text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-red-900 disabled:opacity-60">
+          {envoi ? "Création..." : "Créer le compte"}
+        </button>
+      </form>
 
       {loading ? (
         <p className="text-gray-400 text-sm">Chargement...</p>
