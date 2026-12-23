@@ -8,6 +8,7 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Recettes from "./pages/Recettes";
 import Depenses from "./pages/Depenses";
+import Calendrier from "./pages/Calendrier";
 import RapportFinancier from "./pages/admin/RapportFinancier";
 import GestionUtilisateurs from "./pages/admin/GestionUtilisateurs";
 import Clients from "./pages/admin/Clients";
@@ -49,6 +50,7 @@ function App() {
 
               <Route path="/"         element={<PrivateRoute user={user}><Dashboard /></PrivateRoute>} />
               <Route path="/recettes" element={<PrivateRoute user={user}><Recettes /></PrivateRoute>} />
+              <Route path="/calendrier" element={<PrivateRoute user={user}><Calendrier /></PrivateRoute>} />
               <Route path="/depenses" element={<PrivateRoute user={user}><Depenses /></PrivateRoute>} />
 
               <Route path="/rapport"        element={<PrivateRoute user={user} role="admin"><RapportFinancier /></PrivateRoute>} />

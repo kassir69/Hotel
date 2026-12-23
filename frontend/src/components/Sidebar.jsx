@@ -1,18 +1,20 @@
 // components/Sidebar.jsx
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, DollarSign, ArrowDownCircle, FileText, Users, UserCheck, BedDouble } from "lucide-react";
+import { LayoutDashboard, DollarSign, ArrowDownCircle, FileText, Users, UserCheck, BedDouble, CalendarDays } from "lucide-react";
 
 export default function Sidebar({ user }) {
   const location = useLocation();
 
   const employeLinks = [
     { to: "/",         icon: <LayoutDashboard size={18} />, label: "Dashboard" },
+    { to: "/calendrier",    icon: <CalendarDays size={18} />,    label: "Calendrier" },
     { to: "/recettes", icon: <DollarSign size={18} />,      label: "Réservations" },
     { to: "/depenses", icon: <ArrowDownCircle size={18} />, label: "Dépenses" },
   ];
 
   const adminLinks = [
     { to: "/",              icon: <LayoutDashboard size={18} />, label: "Dashboard" },
+    { to: "/calendrier",    icon: <CalendarDays size={18} />,    label: "Calendrier" },
     { to: "/clients",       icon: <UserCheck size={18} />,       label: "Clients" },
     { to: "/depenses-admin",icon: <ArrowDownCircle size={18} />, label: "Dépenses" },
     { to: "/rapport",       icon: <FileText size={18} />,        label: "Rapport financier" },
