@@ -1,6 +1,7 @@
 // pages/Recettes.jsx
 import { useState, useEffect } from "react";
 import { ChevronRight, ChevronLeft } from "lucide-react";
+import { telechargerRecu } from "../recu.js";
 
 const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
 
@@ -581,6 +582,7 @@ export default function Recettes() {
                     }`}>{r.modePaiement || "—"}</span>
                   </td>
                   <td className="py-3 px-3 whitespace-nowrap space-x-3 text-xs font-semibold">
+                    <button onClick={() => telechargerRecu(r)} className="text-blue-700 hover:underline">Reçu</button>
                     {r.annulationTardive ? <span className="text-red-500">Annulée trop tard</span> : (
                       <>
                         {!r.arriveeLe && r.dateDebut.slice(0, 10) <= jourUTC() && (
