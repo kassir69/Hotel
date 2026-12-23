@@ -55,12 +55,22 @@ router.get("/", verifyToken, async (req, res) => {
   }
 });
 
-// DELETE /api/recettes/:id
-router.delete("/:id", verifyToken, async (req, res) => {
+// PATCH /api/recettes/:id/annuler — la réservation est conservée, jamais supprimée
+router.patch("/:id/annuler", verifyToken, async (req, res) => {
   try {
-    await Recette.findByIdAndDelete(req.params.id);
-    res.json({ message: "Réservation supprimée." });
+    const motif = typeof req.body.motif === "string" ? req.body.motif.trim() : "";
+    if (motif.length < 3)
+      return res.status(400).json({ message: "Le motif d'annulation est obligatoire." });
+
+    const recette = await Recette.findByIdAndUpdate(
+      req.params.id,
+      { annulee: true, motifAnnulation: motif, annuleePar: req.user.id, annuleeLe: new Date() },
+      { new: true }
+    );
+    if (!recette) return res.status(404).json({ message: "Réservation introuvable ou déjà annulée." });
+    res.json({ message: "Réservation annulée." });
   } catch (err) {
+    console.error("Erreur annulation:", err);
     res.status(500).json({ message: "Erreur serveur." });
   }
 });

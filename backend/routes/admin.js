@@ -52,7 +52,9 @@ router.get("/clients", verifyToken, requireRole("admin"), async (req, res) => {
       filter.dateDebut = { $gte: debut, $lt: fin };
     }
     const clients = await Recette.find(filter)
+      .setOptions({ avecAnnulees: true })
       .populate("createdBy", "name")
+      .populate("annuleePar", "name")
       .sort({ dateDebut: -1 });
     res.json(clients);
   } catch (err) {

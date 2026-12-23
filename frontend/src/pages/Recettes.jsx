@@ -1,6 +1,6 @@
 // pages/Recettes.jsx
 import { useState, useEffect } from "react";
-import { Trash2, ChevronRight, ChevronLeft } from "lucide-react";
+import { ChevronRight, ChevronLeft } from "lucide-react";
 
 const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
 
@@ -44,6 +44,9 @@ export default function Recettes() {
   const [loading, setLoading] = useState(false);
   const [filtreMonth, setFiltreMonth] = useState(new Date().getMonth() + 1);
   const [filtreYear,  setFiltreYear]  = useState(new Date().getFullYear());
+
+  const [aAnnuler, setAAnnuler] = useState(null); // réservation à annuler
+  const [motif, setMotif] = useState("");
 
   const token   = localStorage.getItem("token");
   const headers = { Authorization: `Bearer ${token}` };
@@ -109,10 +112,19 @@ export default function Recettes() {
     finally { setLoading(false); }
   };
 
-  const handleDelete = async (id) => {
-    if (!confirm("Supprimer cette réservation ?")) return;
-    await fetch(`${API}/api/recettes/${id}`, { method: "DELETE", headers });
-    fetchReservations();
+  const confirmerAnnulation = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch(`${API}/api/recettes/${aAnnuler._id}/annuler`, {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ motif }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
+      setAAnnuler(null); setMotif("");
+      fetchReservations();
+    } catch (err) { alert("Erreur : " + err.message); }
   };
 
   return (
@@ -194,6 +206,25 @@ export default function Recettes() {
         })}
       </div>
 
+      {/* Fenêtre d'annulation */}
+      {aAnnuler && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4">
+          <form onSubmit={confirmerAnnulation} className="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl">
+            <h3 className="font-display text-lg text-primary font-bold">Annuler la réservation</h3>
+            <p className="text-sm text-gray-600">
+              {aAnnuler.nom} — chambre #{aAnnuler.numChambre} — {aAnnuler.montantTotal?.toLocaleString("fr-FR")} F
+            </p>
+            <textarea value={motif} onChange={e => setMotif(e.target.value)} required minLength={3} autoFocus rows={3}
+              placeholder="Motif de l'annulation (obligatoire)"
+              className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-primary" />
+            <div className="flex gap-3 justify-end">
+              <button type="button" onClick={() => setAAnnuler(null)} className="bg-gray-100 text-gray-600 px-5 py-2.5 rounded-lg text-sm font-medium">Retour</button>
+              <button type="submit" className="bg-primary text-white px-5 py-2.5 rounded-lg text-sm font-semibold">Confirmer l'annulation</button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {/* Formulaire */}
       {showForm && chambreInfo && (
         <div id="form-resa" className="bg-white border border-secondary/20 rounded-2xl p-6 shadow-sm">
@@ -267,7 +298,7 @@ export default function Recettes() {
               </button>
               <button type="button" onClick={() => { setShowForm(false); setTypeSelectionne(null); }}
                 className="bg-gray-100 text-gray-600 px-6 py-2.5 rounded-lg font-medium text-sm hover:bg-gray-200 transition">
-                Annuler
+                Fermer
               </button>
             </div>
           </form>
@@ -346,8 +377,8 @@ export default function Recettes() {
                     }`}>{r.modePaiement || "—"}</span>
                   </td>
                   <td className="py-3 px-3">
-                    <button onClick={() => handleDelete(r._id)} className="text-red-400 hover:text-red-600 transition p-1 rounded">
-                      <Trash2 size={16} />
+                    <button onClick={() => { setAAnnuler(r); setMotif(""); }} className="text-red-500 hover:text-red-700 text-xs font-semibold">
+                      Annuler
                     </button>
                   </td>
                 </tr>

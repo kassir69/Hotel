@@ -31,6 +31,19 @@ const recetteSchema = new mongoose.Schema({
   modePaiement: { type: String, default: "Comptant" },
   createdBy:    { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   date:         { type: Date, default: Date.now },
+  annulee:          { type: Boolean, default: false },
+  motifAnnulation:  { type: String },
+  annuleePar:       { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  annuleeLe:        { type: Date },
 }, { timestamps: true });
+
+// Les réservations annulées sont ignorées partout (recettes, rapports, disponibilités),
+// sauf si on demande explicitement { avecAnnulees: true }.
+recetteSchema.pre(/^find/, function () {
+  if (!this.getOptions().avecAnnulees) this.where({ annulee: { $ne: true } });
+});
+recetteSchema.pre("aggregate", function () {
+  if (!this.options.avecAnnulees) this.pipeline().unshift({ $match: { annulee: { $ne: true } } });
+});
 
 export default mongoose.model("Recette", recetteSchema);

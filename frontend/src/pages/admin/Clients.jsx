@@ -38,7 +38,10 @@ export default function Clients() {
   const prevMonth = () => { if (month === 1) { setMonth(12); setYear(y => y-1); } else setMonth(m => m-1); };
   const nextMonth = () => { if (month === 12) { setMonth(1); setYear(y => y+1); } else setMonth(m => m+1); };
 
-  const filtered = clients.filter(c =>
+  const actives  = clients.filter(c => !c.annulee);
+  const annulees = clients.filter(c => c.annulee);
+
+  const filtered = actives.filter(c =>
     c.nom?.toLowerCase().includes(search.toLowerCase()) ||
     c.telephone?.includes(search) ||
     c.modePaiement?.toLowerCase().includes(search.toLowerCase())
@@ -127,6 +130,31 @@ export default function Clients() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+
+      {/* Annulations du mois */}
+      {annulees.length > 0 && (
+        <div className="bg-white rounded-2xl border border-red-100 shadow-sm overflow-x-auto">
+          <h2 className="px-4 py-3 text-sm font-semibold text-red-700">Réservations annulées ({annulees.length})</h2>
+          <table className="min-w-full text-sm">
+            <thead className="bg-red-50 text-red-700 text-xs uppercase">
+              <tr>{["Client","Chambre","Date séjour","Montant","Motif","Annulée par","Le"].map(h => <th key={h} className="py-2 px-4 text-left">{h}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {annulees.map(c => (
+                <tr key={c._id}>
+                  <td className="py-3 px-4">{c.nom}</td>
+                  <td className="py-3 px-4 text-xs">#{c.numChambre} {c.chambreType}</td>
+                  <td className="py-3 px-4">{new Date(c.dateDebut).toLocaleDateString("fr-FR", { timeZone: "UTC" })}</td>
+                  <td className="py-3 px-4">{c.montantTotal?.toLocaleString("fr-FR")} F</td>
+                  <td className="py-3 px-4">{c.motifAnnulation}</td>
+                  <td className="py-3 px-4">{c.annuleePar?.name || "—"}</td>
+                  <td className="py-3 px-4 text-xs">{new Date(c.annuleeLe).toLocaleString("fr-FR")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
