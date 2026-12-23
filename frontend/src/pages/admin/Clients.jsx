@@ -110,7 +110,7 @@ export default function Clients() {
                     <td className="py-3 px-4 text-gray-500">{c.telephone}</td>
                     <td className="py-3 px-4 text-gray-600 text-xs">{c.chambreType}</td>
                     <td className="py-3 px-4 text-gray-600">
-                      {c.dateDebut ? new Date(c.dateDebut).toLocaleDateString("fr-FR") : "—"}
+                      {c.dateDebut ? new Date(c.dateDebut).toLocaleDateString("fr-FR", { timeZone: "UTC" }) : "—"}
                     </td>
                     <td className="py-3 px-4 text-center text-gray-600">{c.nuits}</td>
                     <td className="py-3 px-4 font-bold text-green-700">{c.montantTotal?.toLocaleString("fr-FR")} F</td>
