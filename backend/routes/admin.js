@@ -55,6 +55,7 @@ router.get("/clients", verifyToken, requireRole("admin"), async (req, res) => {
       .setOptions({ avecAnnulees: true })
       .populate("createdBy", "name")
       .populate("annuleePar", "name")
+      .populate("modifications.par", "name")
       .sort({ dateDebut: -1 });
     res.json(clients);
   } catch (err) {

@@ -35,6 +35,15 @@ const recetteSchema = new mongoose.Schema({
   motifAnnulation:  { type: String },
   annuleePar:       { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   annuleeLe:        { type: Date },
+  modifications: [{
+    ancienDepart:  Date,
+    nouveauDepart: Date,
+    ancienMontant: Number,
+    nouveauMontant: Number,
+    motif: String,
+    par:   { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    le:    { type: Date, default: Date.now },
+  }],
 }, { timestamps: true });
 
 // Les réservations annulées sont ignorées partout (recettes, rapports, disponibilités),

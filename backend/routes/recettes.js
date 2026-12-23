@@ -75,4 +75,47 @@ router.patch("/:id/annuler", verifyToken, async (req, res) => {
   }
 });
 
+// PATCH /api/recettes/:id/sejour — prolonger ou raccourcir, avec historique
+router.patch("/:id/sejour", verifyToken, async (req, res) => {
+  try {
+    const motif = typeof req.body.motif === "string" ? req.body.motif.trim() : "";
+    if (motif.length < 3)
+      return res.status(400).json({ message: "Le motif est obligatoire." });
+
+    const recette = await Recette.findById(req.params.id);
+    if (!recette) return res.status(404).json({ message: "Réservation introuvable ou annulée." });
+
+    const depart = new Date(req.body.dateDepart);
+    const nuits  = Math.round((depart - recette.dateDebut) / (1000 * 60 * 60 * 24));
+    if (!(nuits >= 1))
+      return res.status(400).json({ message: "La date de départ doit être après la date d'arrivée." });
+    if (depart.getTime() === recette.dateDepart.getTime())
+      return res.status(400).json({ message: "La date de départ n'a pas changé." });
+
+    const conflit = await Recette.findOne({
+      _id:        { $ne: recette._id },
+      numChambre: recette.numChambre,
+      dateDebut:  { $lt: depart },
+      dateDepart: { $gt: recette.dateDebut },
+    });
+    if (conflit) return res.status(409).json({ message: `Chambre ${recette.numChambre} déjà réservée sur cette période.` });
+
+    const montantTotal = recette.prixParNuit * nuits;
+    recette.modifications.push({
+      ancienDepart: recette.dateDepart, nouveauDepart: depart,
+      ancienMontant: recette.montantTotal, nouveauMontant: montantTotal,
+      motif, par: req.user.id,
+    });
+    recette.dateDepart = depart;
+    recette.nuits = nuits;
+    recette.montantTotal = montantTotal;
+    await recette.save();
+
+    res.json({ message: "Séjour modifié." });
+  } catch (err) {
+    console.error("Erreur modification séjour:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+});
+
 export default router;

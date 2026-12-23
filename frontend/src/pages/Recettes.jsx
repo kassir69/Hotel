@@ -48,6 +48,10 @@ export default function Recettes() {
   const [aAnnuler, setAAnnuler] = useState(null); // réservation à annuler
   const [motif, setMotif] = useState("");
 
+  const [aModifier, setAModifier] = useState(null); // séjour à modifier
+  const [nouveauDepart, setNouveauDepart] = useState("");
+  const [motifModif, setMotifModif] = useState("");
+
   const token   = localStorage.getItem("token");
   const headers = { Authorization: `Bearer ${token}` };
 
@@ -110,6 +114,31 @@ export default function Recettes() {
       fetchReservations();
     } catch (err) { alert("Erreur : " + err.message); }
     finally { setLoading(false); }
+  };
+
+  const ouvrirModification = (r) => {
+    setAModifier(r); setNouveauDepart(r.dateDepart.slice(0, 10)); setMotifModif("");
+  };
+  const nuitsModif   = aModifier ? diffNuits(aModifier.dateDebut.slice(0, 10), nouveauDepart) : 0;
+  const montantModif = aModifier ? nuitsModif * aModifier.prixParNuit : 0;
+  const difference   = aModifier ? montantModif - aModifier.montantTotal : 0;
+  const lendemainArrivee = aModifier
+    ? new Date(new Date(aModifier.dateDebut).getTime() + 86400000).toISOString().slice(0, 10)
+    : "";
+
+  const confirmerModification = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch(`${API}/api/recettes/${aModifier._id}/sejour`, {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ dateDepart: nouveauDepart, motif: motifModif }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message);
+      setAModifier(null);
+      fetchReservations();
+    } catch (err) { alert("Erreur : " + err.message); }
   };
 
   const confirmerAnnulation = async (e) => {
@@ -205,6 +234,42 @@ export default function Recettes() {
           );
         })}
       </div>
+
+      {/* Fenêtre de modification du séjour */}
+      {aModifier && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4">
+          <form onSubmit={confirmerModification} className="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl">
+            <h3 className="font-display text-lg text-primary font-bold">Modifier le séjour</h3>
+            <p className="text-sm text-gray-600">
+              {aModifier.nom} — chambre #{aModifier.numChambre} — arrivée le {formatDate(aModifier.dateDebut)}
+            </p>
+            <div>
+              <label className="text-sm text-gray-600 font-medium block mb-1">Nouvelle date de départ</label>
+              <input type="date" required min={lendemainArrivee} value={nouveauDepart}
+                onChange={e => setNouveauDepart(e.target.value)}
+                className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-primary" />
+            </div>
+            {nuitsModif > 0 && (
+              <div className="bg-gray-50 rounded-lg px-4 py-3 text-sm space-y-1">
+                <p>{aModifier.nuits} → <b>{nuitsModif} nuit{nuitsModif > 1 ? "s" : ""}</b></p>
+                <p>Nouveau total : <b>{montantModif.toLocaleString("fr-FR")} F</b></p>
+                {difference !== 0 && (
+                  <p className={`font-bold ${difference > 0 ? "text-green-700" : "text-red-600"}`}>
+                    {difference > 0 ? "Supplément à encaisser" : "À rembourser"} : {Math.abs(difference).toLocaleString("fr-FR")} F
+                  </p>
+                )}
+              </div>
+            )}
+            <textarea value={motifModif} onChange={e => setMotifModif(e.target.value)} required minLength={3} rows={2}
+              placeholder="Motif (obligatoire)"
+              className="w-full border border-gray-200 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-primary" />
+            <div className="flex gap-3 justify-end">
+              <button type="button" onClick={() => setAModifier(null)} className="bg-gray-100 text-gray-600 px-5 py-2.5 rounded-lg text-sm font-medium">Retour</button>
+              <button type="submit" disabled={difference === 0} className="bg-primary text-white px-5 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-50">Confirmer</button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Fenêtre d'annulation */}
       {aAnnuler && (
@@ -377,6 +442,9 @@ export default function Recettes() {
                     }`}>{r.modePaiement || "—"}</span>
                   </td>
                   <td className="py-3 px-3">
+                    <button onClick={() => ouvrirModification(r)} className="text-secondary hover:underline text-xs font-semibold mr-3">
+                      Modifier
+                    </button>
                     <button onClick={() => { setAAnnuler(r); setMotif(""); }} className="text-red-500 hover:text-red-700 text-xs font-semibold">
                       Annuler
                     </button>
