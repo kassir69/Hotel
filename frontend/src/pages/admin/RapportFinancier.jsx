@@ -7,8 +7,11 @@ import * as XLSX from "xlsx";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
-const COLS_FULL  = ["Studio Climatisé","Studio Ventilé","Grande Chambre Climatisée","Grande Chambre Ventilée","Petite Chambre Climatisée","Petite Chambre Ventilée"];
-const COLS_SHORT = ["S.Clim","S.Vent","G.Clim","G.Vent","P.Clim","P.Vent"];
+// "Grande Chambre Ventilée" → "G.Vent"
+const abreger = (type) => {
+  const mots = type.trim().split(/\s+/);
+  return mots.length > 1 ? `${mots[0][0]}.${mots[mots.length - 1].slice(0, 4)}` : type;
+};
 
 const fmt = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
@@ -37,6 +40,8 @@ export default function RapportFinancier() {
   const nextMonth = () => { if (month === 12) { setMonth(1); setYear(y => y+1); } else setMonth(m => m+1); };
 
   const daysInMonth = new Date(year, month, 0).getDate();
+  const COLS_FULL  = data?.chambres || [];
+  const COLS_SHORT = COLS_FULL.map(abreger);
 
   const exportPDF = () => {
     if (!data) return;
@@ -85,10 +90,9 @@ export default function RapportFinancier() {
       styles: { fontSize: 8, halign: "center", cellPadding: 2 },
       columnStyles: {
         0: { fontStyle: "bold", cellWidth: 16 },
-        1: { cellWidth: 30 }, 2: { cellWidth: 30 }, 3: { cellWidth: 36 },
-        4: { cellWidth: 36 }, 5: { cellWidth: 36 }, 6: { cellWidth: 30 },
-        7: { cellWidth: 18 },
-        8: { cellWidth: 35, halign: "right" },
+        ...Object.fromEntries(COLS_FULL.map((_, i) => [i + 1, { cellWidth: 208 / COLS_FULL.length }])),
+        [COLS_FULL.length + 1]: { cellWidth: 18 },
+        [COLS_FULL.length + 2]: { cellWidth: 35, halign: "right" },
       },
       didParseCell: (hook) => {
         if (hook.row.index === recRows.length - 1) {

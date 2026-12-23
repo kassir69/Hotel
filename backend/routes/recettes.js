@@ -1,6 +1,7 @@
 // routes/recettes.js
 import express from "express";
-import Recette, { CHAMBRES } from "../models/Recette.js";
+import Recette from "../models/Recette.js";
+import Chambre, { initialiserChambres } from "../models/Chambre.js";
 import { verifyToken } from "../middlewares/auth.js";
 
 const router = express.Router();
@@ -12,7 +13,8 @@ router.post("/", verifyToken, async (req, res) => {
     if (!numChambre || !nom || !telephone || !dateDebut || !dateDepart)
       return res.status(400).json({ message: "Tous les champs sont requis." });
 
-    const chambre = CHAMBRES.find(c => c.num === Number(numChambre));
+    await initialiserChambres();
+    const chambre = await Chambre.findOne({ numero: Number(numChambre), active: true });
     if (!chambre) return res.status(400).json({ message: "Chambre introuvable." });
 
     const debut   = new Date(dateDebut);

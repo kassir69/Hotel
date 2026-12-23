@@ -2,18 +2,10 @@
 import express from "express";
 import Recette from "../models/Recette.js";
 import Depense from "../models/Depense.js";
+import { typesDeChambres } from "../models/Chambre.js";
 import { verifyToken, requireRole } from "../middlewares/auth.js";
 
 const router = express.Router();
-
-const CHAMBRES = [
-  "Studio Climatisé",
-  "Studio Ventilé",
-  "Grande Chambre Climatisée",
-  "Grande Chambre Ventilée",
-  "Petite Chambre Climatisée",
-  "Petite Chambre Ventilée",
-];
 
 // GET /api/rapport-mensuel?month=4&year=2026
 router.get("/", verifyToken, requireRole("admin"), async (req, res) => {
@@ -27,6 +19,8 @@ router.get("/", verifyToken, requireRole("admin"), async (req, res) => {
 
     // Recettes du mois basées sur dateDebut
     const recettes = await Recette.find({ dateDebut: { $gte: debut, $lt: fin } });
+
+    const CHAMBRES = await typesDeChambres(recettes);
 
     // Dépenses du mois
     const depenses = await Depense.find({ date: { $gte: debut, $lt: fin } });

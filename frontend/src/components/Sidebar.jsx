@@ -1,6 +1,6 @@
 // components/Sidebar.jsx
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, DollarSign, ArrowDownCircle, FileText, Users, UserCheck } from "lucide-react";
+import { LayoutDashboard, DollarSign, ArrowDownCircle, FileText, Users, UserCheck, BedDouble } from "lucide-react";
 
 export default function Sidebar({ user }) {
   const location = useLocation();
@@ -16,6 +16,7 @@ export default function Sidebar({ user }) {
     { to: "/clients",       icon: <UserCheck size={18} />,       label: "Clients" },
     { to: "/depenses-admin",icon: <ArrowDownCircle size={18} />, label: "Dépenses" },
     { to: "/rapport",       icon: <FileText size={18} />,        label: "Rapport financier" },
+    { to: "/chambres",      icon: <BedDouble size={18} />,       label: "Chambres" },
     { to: "/utilisateurs",  icon: <Users size={18} />,           label: "Utilisateurs" },
   ];
 

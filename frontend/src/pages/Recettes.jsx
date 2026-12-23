@@ -6,15 +6,6 @@ const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août"
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
-const CHAMBRES_PAR_TYPE = [
-  { type: "Studio Climatisé",          prix: 12000, nums: [3, 4, 5]   },
-  { type: "Studio Ventilé",            prix: 7000,  nums: [1, 2, 6]   },
-  { type: "Grande Chambre Climatisée", prix: 10000, nums: [7, 10]     },
-  { type: "Grande Chambre Ventilée",   prix: 7000,  nums: [11, 14]    },
-  { type: "Petite Chambre Climatisée", prix: 8000,  nums: [8, 9]      },
-  { type: "Petite Chambre Ventilée",   prix: 5000,  nums: [12, 13]    },
-];
-
 const MODES_PAIEMENT = ["Comptant", "Wave", "Orange Money", "Carte de débit", "Carte de crédit"];
 
 const today = () => {
@@ -42,6 +33,7 @@ export default function Recettes() {
   });
   const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [chambres, setChambres] = useState([]);
   const [filtreMonth, setFiltreMonth] = useState(new Date().getMonth() + 1);
   const [filtreYear,  setFiltreYear]  = useState(new Date().getFullYear());
 
@@ -63,7 +55,20 @@ export default function Recettes() {
     } catch (err) { console.error(err); }
   };
 
-  useEffect(() => { fetchReservations(); }, []);
+  useEffect(() => {
+    fetchReservations();
+    fetch(`${API}/api/chambres`, { headers })
+      .then(r => r.json())
+      .then(d => setChambres(Array.isArray(d) ? d : []))
+      .catch(console.error);
+  }, []);
+
+  // Regroupe les chambres par type
+  const CHAMBRES_PAR_TYPE = Object.values(chambres.reduce((acc, c) => {
+    acc[c.type] ||= { type: c.type, prix: c.prix, nums: [] };
+    acc[c.type].nums.push(c.numero);
+    return acc;
+  }, {}));
 
   // Chambres occupées AUJOURD'HUI
   const todayDate = new Date(); todayDate.setHours(0, 0, 0, 0);

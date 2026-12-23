@@ -11,6 +11,7 @@ import Depenses from "./pages/Depenses";
 import RapportFinancier from "./pages/admin/RapportFinancier";
 import GestionUtilisateurs from "./pages/admin/GestionUtilisateurs";
 import Clients from "./pages/admin/Clients";
+import Chambres from "./pages/admin/Chambres";
 import DepensesAdmin from "./pages/admin/DepensesAdmin";
 
 function App() {
@@ -52,6 +53,7 @@ function App() {
 
               <Route path="/rapport"        element={<PrivateRoute user={user} role="admin"><RapportFinancier /></PrivateRoute>} />
               <Route path="/utilisateurs"   element={<PrivateRoute user={user} role="admin"><GestionUtilisateurs /></PrivateRoute>} />
+              <Route path="/chambres"       element={<PrivateRoute user={user} role="admin"><Chambres /></PrivateRoute>} />
               <Route path="/clients"        element={<PrivateRoute user={user} role="admin"><Clients /></PrivateRoute>} />
               <Route path="/depenses-admin" element={<PrivateRoute user={user} role="admin"><DepensesAdmin /></PrivateRoute>} />
 

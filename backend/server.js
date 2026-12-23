@@ -10,6 +10,7 @@ import depensesRoutes from "./routes/depenses.js";
 import rapportsRoutes from "./routes/rapports.js";
 import dashboardRoutes from "./routes/dashboard.js";
 import adminRoutes from "./routes/admin.js";
+import chambresRoutes from "./routes/chambres.js";
 
 import rapportMensuelRoutes from "./routes/rapportMensuel.js";
 
@@ -42,6 +43,7 @@ app.use("/api/depenses", depensesRoutes);
 app.use("/api/rapports", rapportsRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/chambres", chambresRoutes);
 
 app.use("/api/rapport-mensuel", rapportMensuelRoutes);
 
