@@ -37,6 +37,7 @@ export default function Demandes() {
     if (res.ok) setTraitees(t => [{ ...d, action }, ...t]);
     else setMessage(data.message);
     charger();
+    window.dispatchEvent(new Event("demandes-changees"));
   };
 
   const whatsapp = (d) => {

@@ -1,9 +1,31 @@
 // components/Sidebar.jsx
+import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { LayoutDashboard, DollarSign, ArrowDownCircle, FileText, Users, UserCheck, BedDouble, CalendarDays, Inbox } from "lucide-react";
 
+const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
+
 export default function Sidebar({ user }) {
   const location = useLocation();
+  const [enAttente, setEnAttente] = useState(0);
+
+  // Vérifie les nouvelles demandes : toutes les 30 s, à chaque changement de page et après un traitement
+  useEffect(() => {
+    const compter = () =>
+      fetch(`${API}/api/demandes`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } })
+        .then(r => r.json())
+        .then(d => { if (Array.isArray(d)) setEnAttente(d.length); })
+        .catch(() => {});
+    compter();
+    const minuteur = setInterval(compter, 30000);
+    window.addEventListener("demandes-changees", compter);
+    return () => { clearInterval(minuteur); window.removeEventListener("demandes-changees", compter); };
+  }, [location.pathname]);
+
+  // Le nombre apparaît aussi dans le titre de l'onglet
+  useEffect(() => {
+    document.title = enAttente > 0 ? `(${enAttente}) Hôtel Appolon` : "Hôtel Appolon";
+  }, [enAttente]);
 
   const employeLinks = [
     { to: "/",         icon: <LayoutDashboard size={18} />, label: "Dashboard" },
@@ -40,6 +62,11 @@ export default function Sidebar({ user }) {
                 active ? "bg-white/20 text-white" : "text-white/70 hover:bg-white/10 hover:text-white"
               }`}>
               {icon}{label}
+              {to === "/demandes" && enAttente > 0 && (
+                <span className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center ring-2 ring-white/70">
+                  {enAttente > 99 ? "99+" : enAttente}
+                </span>
+              )}
             </Link>
           );
         })}
