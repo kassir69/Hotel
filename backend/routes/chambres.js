@@ -2,6 +2,7 @@
 import express from "express";
 import Chambre, { initialiserChambres } from "../models/Chambre.js";
 import Recette from "../models/Recette.js";
+import { demandeSur } from "../models/Demande.js";
 import { verifyToken, requireRole } from "../middlewares/auth.js";
 
 const router = express.Router();
@@ -66,7 +67,7 @@ router.patch("/:id/retirer", verifyToken, requireRole("admin"), async (req, res)
     const chambre = await Chambre.findById(req.params.id);
     if (!chambre) return res.status(404).json({ message: "Chambre introuvable." });
     const aVenir = await Recette.findOne({ numChambre: chambre.numero, dateDepart: { $gt: new Date() } });
-    if (aVenir)
+    if (aVenir || await demandeSur(chambre.numero, new Date(), new Date(8640000000000000)))
       return res.status(409).json({ message: `La chambre ${chambre.numero} a une réservation en cours ou à venir.` });
     chambre.active = false;
     await chambre.save();

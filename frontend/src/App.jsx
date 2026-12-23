@@ -9,6 +9,8 @@ import Dashboard from "./pages/Dashboard";
 import Recettes from "./pages/Recettes";
 import Depenses from "./pages/Depenses";
 import Calendrier from "./pages/Calendrier";
+import Reserver from "./pages/Reserver";
+import Demandes from "./pages/Demandes";
 import RapportFinancier from "./pages/admin/RapportFinancier";
 import GestionUtilisateurs from "./pages/admin/GestionUtilisateurs";
 import Clients from "./pages/admin/Clients";
@@ -25,6 +27,7 @@ function App() {
 
   // ✅ Déconnexion automatique à la fermeture
   useEffect(() => {
+    if (window.location.pathname.startsWith("/reserver")) return;
     const handleBeforeUnload = () => {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
@@ -37,19 +40,23 @@ function App() {
   const handleLogout = () => { localStorage.removeItem("token"); localStorage.removeItem("user"); setUser(null); };
 
   const isLoggedIn = !!user;
+  // La page publique s'affiche sans le menu du personnel
+  const pagePublique = window.location.pathname.startsWith("/reserver");
 
   return (
     <Router>
       <div className="flex h-screen overflow-hidden">
-        {isLoggedIn && <Sidebar user={user} />}
+        {isLoggedIn && !pagePublique && <Sidebar user={user} />}
         <div className="flex-1 flex flex-col min-h-0">
-          {isLoggedIn && <Header user={user} onLogout={handleLogout} />}
+          {isLoggedIn && !pagePublique && <Header user={user} onLogout={handleLogout} />}
           <main className="flex-1 overflow-y-auto bg-[#f8f5f0]">
             <Routes>
+              <Route path="/reserver" element={<Reserver />} />
               <Route path="/login"    element={!isLoggedIn ? <Login onLogin={handleLogin} /> : <Navigate to="/" />} />
 
               <Route path="/"         element={<PrivateRoute user={user}><Dashboard /></PrivateRoute>} />
               <Route path="/recettes" element={<PrivateRoute user={user}><Recettes /></PrivateRoute>} />
+              <Route path="/demandes"   element={<PrivateRoute user={user}><Demandes /></PrivateRoute>} />
               <Route path="/calendrier" element={<PrivateRoute user={user}><Calendrier /></PrivateRoute>} />
               <Route path="/depenses" element={<PrivateRoute user={user}><Depenses /></PrivateRoute>} />
 

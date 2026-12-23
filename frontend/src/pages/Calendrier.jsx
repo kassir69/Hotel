@@ -28,8 +28,8 @@ export default function Calendrier() {
       if (!res.ok) throw new Error(data.message);
       return data;
     };
-    Promise.all([lire("/api/chambres"), lire("/api/recettes")])
-      .then(([c, r]) => { setChambres(c); setReservations(r); })
+    Promise.all([lire("/api/chambres"), lire("/api/recettes"), lire("/api/demandes")])
+      .then(([c, r, d]) => { setChambres(c); setReservations([...r, ...d.map(x => ({ ...x, enAttente: true }))]); })
       .catch(err => setErreur(err.message))
       .finally(() => setLoading(false));
   }, []);
@@ -71,6 +71,7 @@ export default function Calendrier() {
           <span className="flex items-center gap-1.5"><i className="w-3 h-3 rounded bg-white border border-gray-300" /> Libre</span>
           <span className="flex items-center gap-1.5"><i className="w-3 h-3 rounded bg-primary" /> Occupée</span>
           <span className="flex items-center gap-1.5"><i className="w-3 h-3 rounded bg-yellow-400" /> Réservée</span>
+          <span className="flex items-center gap-1.5"><i className="w-3 h-3 rounded bg-blue-400" /> En attente</span>
         </div>
       </div>
 
@@ -81,7 +82,7 @@ export default function Calendrier() {
           <div className="text-sm text-gray-700">
             <p className="font-bold text-primary">{choisie.nom} — chambre #{choisie.numChambre}</p>
             <p>Du {date(choisie.dateDebut)} au {date(choisie.dateDepart)} ({choisie.nuits} nuit{choisie.nuits > 1 ? "s" : ""})</p>
-            <p>{choisie.montantTotal?.toLocaleString("fr-FR")} FCFA — {choisie.modePaiement} — {choisie.telephone}</p>
+            <p>{choisie.montantTotal?.toLocaleString("fr-FR")} FCFA — {choisie.enAttente ? "Demande en ligne en attente" : choisie.modePaiement} — {choisie.telephone}</p>
           </div>
           <button onClick={() => setChoisie(null)} className="text-gray-400 text-sm">Fermer</button>
         </div>
@@ -114,7 +115,7 @@ export default function Calendrier() {
                       <td key={j} className={`p-0.5 border-b border-gray-50 ${iso(year, month, j) === aujourdhui ? "bg-yellow-50" : ""}`}>
                         {r && (
                           <button onClick={() => setChoisie(r)} title={r.nom} aria-label={`${r.nom}, chambre ${c.numero}, jour ${j}`}
-                            className={`block w-full h-7 rounded ${future ? "bg-yellow-400 hover:bg-yellow-500" : "bg-primary hover:bg-red-900"}`} />
+                            className={`block w-full h-7 rounded ${r.enAttente ? "bg-blue-400 hover:bg-blue-500" : future ? "bg-yellow-400 hover:bg-yellow-500" : "bg-primary hover:bg-red-900"}`} />
                         )}
                       </td>
                     );

@@ -11,6 +11,8 @@ import rapportsRoutes from "./routes/rapports.js";
 import dashboardRoutes from "./routes/dashboard.js";
 import adminRoutes from "./routes/admin.js";
 import chambresRoutes from "./routes/chambres.js";
+import publicRoutes from "./routes/public.js";
+import demandesRoutes from "./routes/demandes.js";
 
 import rapportMensuelRoutes from "./routes/rapportMensuel.js";
 
@@ -22,6 +24,8 @@ if (!process.env.MONGO_URI) {
 }
 
 const app = express();
+
+app.set("trust proxy", 1); // Render : nécessaire pour connaître l'IP du visiteur
 
 app.use(cors({
   origin: process.env.FRONTEND_URL || "http://localhost:5173",
@@ -44,6 +48,8 @@ app.use("/api/rapports", rapportsRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/chambres", chambresRoutes);
+app.use("/api/public", publicRoutes);
+app.use("/api/demandes", demandesRoutes);
 
 app.use("/api/rapport-mensuel", rapportMensuelRoutes);
 

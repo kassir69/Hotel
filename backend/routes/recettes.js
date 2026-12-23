@@ -2,6 +2,7 @@
 import express from "express";
 import Recette from "../models/Recette.js";
 import Chambre, { initialiserChambres } from "../models/Chambre.js";
+import { demandeSur } from "../models/Demande.js";
 import { verifyToken } from "../middlewares/auth.js";
 
 const router = express.Router();
@@ -29,6 +30,9 @@ router.post("/", verifyToken, async (req, res) => {
       dateDepart: { $gt: debut },
     });
     if (conflit) return res.status(409).json({ message: `Chambre ${numChambre} déjà occupée sur cette période.` });
+
+    if (await demandeSur(Number(numChambre), debut, depart))
+      return res.status(409).json({ message: `Chambre ${numChambre} : une demande en ligne est en attente (voir Demandes).` });
 
     const recette = await Recette.create({
       numChambre: Number(numChambre),
@@ -101,6 +105,9 @@ router.patch("/:id/sejour", verifyToken, async (req, res) => {
       dateDepart: { $gt: recette.dateDebut },
     });
     if (conflit) return res.status(409).json({ message: `Chambre ${recette.numChambre} déjà réservée sur cette période.` });
+
+    if (await demandeSur(recette.numChambre, recette.dateDebut, depart))
+      return res.status(409).json({ message: "Une demande en ligne est en attente sur ces dates (voir Demandes)." });
 
     const montantTotal = recette.prixParNuit * nuits;
     recette.modifications.push({
