@@ -33,7 +33,7 @@ export const demandeSur = (numChambre, debut, depart) =>
   Demande.findOne({ ...enAttente(), ...chevauche(numChambre, debut, depart) });
 
 export async function chambreLibre(numChambre, debut, depart) {
-  if (await Recette.findOne(chevauche(numChambre, debut, depart))) return false;
+  if (await Recette.findOne({ ...chevauche(numChambre, debut, depart), annulationTardive: { $ne: true } })) return false;
   return !(await demandeSur(numChambre, debut, depart));
 }
 

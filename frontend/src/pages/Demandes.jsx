@@ -8,6 +8,7 @@ const date = (d) => new Date(d).toLocaleDateString("fr-FR", { timeZone: "UTC" })
 export default function Demandes() {
   const [demandes, setDemandes] = useState([]);
   const [modes, setModes] = useState({});
+  const [recus, setRecus] = useState({});
   const [traitees, setTraitees] = useState([]); // pour prévenir le client après coup
   const [message, setMessage] = useState("");
   const headers = { Authorization: `Bearer ${localStorage.getItem("token")}` };
@@ -31,7 +32,7 @@ export default function Demandes() {
     const res = await fetch(`${API}/api/demandes/${d._id}/${action}`, {
       method: "PATCH",
       headers: { ...headers, "Content-Type": "application/json" },
-      body: JSON.stringify({ modePaiement: modes[d._id] }),
+      body: JSON.stringify({ modePaiement: modes[d._id], montantRecu: recus[d._id] || 0 }),
     });
     const data = await res.json();
     if (res.ok) setTraitees(t => [{ ...d, action }, ...t]);
@@ -73,6 +74,9 @@ export default function Demandes() {
             <p>{d.montantTotal.toLocaleString("fr-FR")} FCFA — expire le {new Date(d.expireLe).toLocaleString("fr-FR")}</p>
           </div>
           <div className="flex items-center gap-2">
+            <input type="number" min="0" max={d.montantTotal} value={recus[d._id] ?? ""} placeholder="Reçu (F)" aria-label="Montant reçu"
+              onChange={e => setRecus({ ...recus, [d._id]: e.target.value })}
+              className="w-28 border border-gray-200 rounded-lg px-3 py-2 text-xs" />
             <select value={modes[d._id] || "Comptant"} onChange={e => setModes({ ...modes, [d._id]: e.target.value })}
               className="border border-gray-200 rounded-lg px-3 py-2 text-xs bg-white">
               {MODES.map(m => <option key={m}>{m}</option>)}

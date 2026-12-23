@@ -4,13 +4,14 @@ import Recette from "../models/Recette.js";
 import Chambre, { initialiserChambres } from "../models/Chambre.js";
 import { demandeSur } from "../models/Demande.js";
 import { verifyToken } from "../middlewares/auth.js";
+import { PREAVIS_JOURS, aujourdhui, jours, suivre, paye, nouveauMontant } from "../models/regles.js";
 
 const router = express.Router();
 
 // POST /api/recettes
 router.post("/", verifyToken, async (req, res) => {
   try {
-    const { numChambre, nom, telephone, dateDebut, dateDepart, modePaiement } = req.body;
+    const { numChambre, nom, telephone, dateDebut, dateDepart, modePaiement, montantRecu } = req.body;
     if (!numChambre || !nom || !telephone || !dateDebut || !dateDepart)
       return res.status(400).json({ message: "Tous les champs sont requis." });
 
@@ -23,11 +24,16 @@ router.post("/", verifyToken, async (req, res) => {
     const nuits   = Math.max(1, Math.round((depart - debut) / (1000 * 60 * 60 * 24)));
     const montantTotal = chambre.prix * nuits;
 
+    const recu = Number(montantRecu || 0);
+    if (!(Number.isInteger(recu) && recu >= 0 && recu <= montantTotal))
+      return res.status(400).json({ message: "Le montant reçu doit être entre 0 et le total." });
+
     // Vérifier que la chambre n'est pas déjà occupée sur cette période
     const conflit = await Recette.findOne({
       numChambre: Number(numChambre),
       dateDebut:  { $lt: depart },
       dateDepart: { $gt: debut },
+      annulationTardive: { $ne: true },
     });
     if (conflit) return res.status(409).json({ message: `Chambre ${numChambre} déjà occupée sur cette période.` });
 
@@ -42,6 +48,8 @@ router.post("/", verifyToken, async (req, res) => {
       nuits, montantTotal,
       modePaiement: modePaiement || "Comptant",
       createdBy: req.user.id,
+      suiviPaiements: true,
+      paiements: recu ? [{ montant: recu, mode: modePaiement || "Comptant", par: req.user.id }] : [],
     });
 
     res.status(201).json(recette);
@@ -54,12 +62,27 @@ router.post("/", verifyToken, async (req, res) => {
 // GET /api/recettes
 router.get("/", verifyToken, async (req, res) => {
   try {
-    const recettes = await Recette.find().sort({ date: -1 });
+    const recettes = await Recette.find().populate("paiements.par", "name").sort({ date: -1 });
     res.json(recettes);
   } catch (err) {
     res.status(500).json({ message: "Erreur serveur." });
   }
 });
+
+// Retrouve une réservation encore active
+async function lire(req, res) {
+  const recette = await Recette.findById(req.params.id);
+  if (recette && !recette.annulationTardive) return recette;
+  res.status(404).json({ message: "Réservation introuvable ou annulée." });
+  return null;
+}
+
+const echec = (res, err, contexte) => {
+  if (err.name === "VersionError")
+    return res.status(409).json({ message: "Cette réservation vient d'être modifiée. Actualisez la page." });
+  console.error(contexte, err);
+  res.status(500).json({ message: "Erreur serveur." });
+};
 
 // PATCH /api/recettes/:id/annuler — la réservation est conservée, jamais supprimée
 router.patch("/:id/annuler", verifyToken, async (req, res) => {
@@ -68,17 +91,96 @@ router.patch("/:id/annuler", verifyToken, async (req, res) => {
     if (motif.length < 3)
       return res.status(400).json({ message: "Le motif d'annulation est obligatoire." });
 
-    const recette = await Recette.findByIdAndUpdate(
-      req.params.id,
-      { annulee: true, motifAnnulation: motif, annuleePar: req.user.id, annuleeLe: new Date() },
-      { new: true }
-    );
-    if (!recette) return res.status(404).json({ message: "Réservation introuvable ou déjà annulée." });
+    const recette = await lire(req, res);
+    if (!recette) return;
+    const erreur = req.body.erreurSaisie === true && req.user.role === "admin";
+    if (recette.arriveeLe && !erreur)
+      return res.status(400).json({ message: "Le client est arrivé : utilisez « Modifier » pour avancer son départ." });
+
+    suivre(recette);
+    const verse = paye(recette);
+    const aTemps = erreur || jours(aujourdhui(), recette.dateDebut) >= PREAVIS_JOURS;
+    recette.motifAnnulation = motif;
+    recette.annuleePar = req.user.id;
+    recette.annuleeLe = new Date();
+
+    if (aTemps || verse <= 0) {
+      recette.annulee = true;
+      if (verse > 0)
+        recette.paiements.push({ montant: -verse, mode: req.body.mode || recette.modePaiement, par: req.user.id });
+    } else {
+      // Prévenu trop tard : la somme versée reste dans les recettes
+      recette.annulationTardive = true;
+      recette.montantTotal = verse;
+    }
+    await recette.save();
     res.json({ message: "Réservation annulée." });
-  } catch (err) {
-    console.error("Erreur annulation:", err);
-    res.status(500).json({ message: "Erreur serveur." });
-  }
+  } catch (err) { echec(res, err, "Erreur annulation:"); }
+});
+
+// POST /api/recettes/:id/paiements — encaisser ou rembourser
+router.post("/:id/paiements", verifyToken, async (req, res) => {
+  try {
+    const recette = await lire(req, res);
+    if (!recette) return;
+    suivre(recette);
+    const reste = recette.montantTotal - paye(recette);
+    const montant = Number(req.body.montant);
+    if (reste === 0) return res.status(400).json({ message: "Rien à encaisser ni à rembourser." });
+    if (!(Number.isInteger(montant) && montant > 0 && montant <= Math.abs(reste)))
+      return res.status(400).json({ message: `Montant entre 1 et ${Math.abs(reste)}.` });
+    recette.paiements.push({
+      montant: reste > 0 ? montant : -montant,
+      mode: req.body.mode || "Comptant", par: req.user.id,
+    });
+    await recette.save();
+    res.json({ message: "Enregistré." });
+  } catch (err) { echec(res, err, "Erreur paiement:"); }
+});
+
+router.patch("/:id/arrivee", verifyToken, async (req, res) => {
+  try {
+    const recette = await lire(req, res);
+    if (!recette) return;
+    if (recette.arriveeLe) return res.status(400).json({ message: "Arrivée déjà enregistrée." });
+    if (recette.dateDebut > aujourdhui())
+      return res.status(400).json({ message: "La date d'arrivée n'est pas encore atteinte." });
+    recette.arriveeLe = new Date();
+    recette.arriveePar = req.user.id;
+    await recette.save();
+    res.json({ message: "Arrivée enregistrée." });
+  } catch (err) { echec(res, err, "Erreur arrivée:"); }
+});
+
+router.patch("/:id/depart", verifyToken, async (req, res) => {
+  try {
+    const recette = await lire(req, res);
+    if (!recette) return;
+    if (!recette.arriveeLe) return res.status(400).json({ message: "Enregistrez d'abord l'arrivée." });
+    if (recette.departLe) return res.status(400).json({ message: "Départ déjà enregistré." });
+
+    suivre(recette);
+    const motif = typeof req.body.motif === "string" ? req.body.motif.trim() : "";
+    if (recette.montantTotal !== paye(recette) && motif.length < 3)
+      return res.status(400).json({ message: "Le compte n'est pas soldé : indiquez un motif." });
+
+    // Départ anticipé sans prévenir : la chambre est libérée, le montant ne change pas
+    const sortie = new Date(Math.max(aujourdhui(), recette.dateDebut.getTime() + 86400000));
+    if (sortie < recette.dateDepart) {
+      recette.modifications.push({
+        ancienDepart: recette.dateDepart, nouveauDepart: sortie,
+        ancienMontant: recette.montantTotal, nouveauMontant: recette.montantTotal,
+        motif: "Départ anticipé sans préavis", par: req.user.id,
+      });
+      recette.dateDepart = sortie;
+      recette.nuits = jours(recette.dateDebut, sortie);
+    }
+    recette.departLe = new Date();
+    recette.departPar = req.user.id;
+    recette.motifSolde = motif || undefined;
+    await recette.save();
+    res.json({ message: "Départ enregistré." });
+  } catch (err) { echec(res, err, "Erreur départ:"); }
 });
 
 // PATCH /api/recettes/:id/sejour — prolonger ou raccourcir, avec historique
@@ -88,8 +190,9 @@ router.patch("/:id/sejour", verifyToken, async (req, res) => {
     if (motif.length < 3)
       return res.status(400).json({ message: "Le motif est obligatoire." });
 
-    const recette = await Recette.findById(req.params.id);
-    if (!recette) return res.status(404).json({ message: "Réservation introuvable ou annulée." });
+    const recette = await lire(req, res);
+    if (!recette) return;
+    if (recette.departLe) return res.status(400).json({ message: "Le client est déjà parti." });
 
     const depart = new Date(req.body.dateDepart);
     const nuits  = Math.round((depart - recette.dateDebut) / (1000 * 60 * 60 * 24));
@@ -103,13 +206,16 @@ router.patch("/:id/sejour", verifyToken, async (req, res) => {
       numChambre: recette.numChambre,
       dateDebut:  { $lt: depart },
       dateDepart: { $gt: recette.dateDebut },
+      annulationTardive: { $ne: true },
     });
     if (conflit) return res.status(409).json({ message: `Chambre ${recette.numChambre} déjà réservée sur cette période.` });
 
     if (await demandeSur(recette.numChambre, recette.dateDebut, depart))
       return res.status(409).json({ message: "Une demande en ligne est en attente sur ces dates (voir Demandes)." });
 
-    const montantTotal = recette.prixParNuit * nuits;
+    suivre(recette);
+    const erreur = req.body.erreurSaisie === true && req.user.role === "admin";
+    const montantTotal = nouveauMontant(recette, depart, erreur);
     recette.modifications.push({
       ancienDepart: recette.dateDepart, nouveauDepart: depart,
       ancienMontant: recette.montantTotal, nouveauMontant: montantTotal,
@@ -122,8 +228,7 @@ router.patch("/:id/sejour", verifyToken, async (req, res) => {
 
     res.json({ message: "Séjour modifié." });
   } catch (err) {
-    console.error("Erreur modification séjour:", err);
-    res.status(500).json({ message: "Erreur serveur." });
+    echec(res, err, "Erreur modification séjour:");
   }
 });
 

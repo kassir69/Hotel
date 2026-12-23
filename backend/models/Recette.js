@@ -35,6 +35,19 @@ const recetteSchema = new mongoose.Schema({
   motifAnnulation:  { type: String },
   annuleePar:       { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   annuleeLe:        { type: Date },
+  suiviPaiements:    { type: Boolean, default: false },
+  paiements: [{
+    montant: { type: Number, required: true }, // négatif = remboursement
+    mode:    String,
+    par:     { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+    le:      { type: Date, default: Date.now },
+  }],
+  arriveeLe:         { type: Date },
+  arriveePar:        { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  departLe:          { type: Date },
+  departPar:         { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  motifSolde:        { type: String },
+  annulationTardive: { type: Boolean, default: false }, // somme gardée, chambre libérée
   modifications: [{
     ancienDepart:  Date,
     nouveauDepart: Date,
@@ -44,7 +57,7 @@ const recetteSchema = new mongoose.Schema({
     par:   { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     le:    { type: Date, default: Date.now },
   }],
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
 
 // Les réservations annulées sont ignorées partout (recettes, rapports, disponibilités),
 // sauf si on demande explicitement { avecAnnulees: true }.

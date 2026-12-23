@@ -38,8 +38,10 @@ export default function Clients() {
   const prevMonth = () => { if (month === 1) { setMonth(12); setYear(y => y-1); } else setMonth(m => m-1); };
   const nextMonth = () => { if (month === 12) { setMonth(1); setYear(y => y+1); } else setMonth(m => m+1); };
 
-  const actives  = clients.filter(c => !c.annulee);
-  const annulees = clients.filter(c => c.annulee);
+  const actives  = clients.filter(c => !c.annulee && !c.annulationTardive);
+  const annulees = clients.filter(c => c.annulee || c.annulationTardive);
+  const gardees  = clients.filter(c => c.annulationTardive).reduce((s, c) => s + c.montantTotal, 0);
+  const remboursements = clients.flatMap(c => (c.paiements || []).filter(p => p.montant < 0).map(p => ({ ...p, client: c })));
 
   const modifications = clients.flatMap(c => (c.modifications || []).map(m => ({ ...m, client: c })));
 
@@ -49,7 +51,7 @@ export default function Clients() {
     c.modePaiement?.toLowerCase().includes(search.toLowerCase())
   );
 
-  const totalRecettes = filtered.reduce((s, c) => s + (c.montantTotal || 0), 0);
+  const totalRecettes = filtered.reduce((s, c) => s + (c.montantTotal || 0), 0) + gardees;
 
   return (
     <div className="p-6 space-y-6">
@@ -162,6 +164,29 @@ export default function Clients() {
         </div>
       )}
 
+      {remboursements.length > 0 && (
+        <div className="bg-white rounded-2xl border border-blue-100 shadow-sm overflow-x-auto">
+          <h2 className="px-4 py-3 text-sm font-semibold text-blue-700">Remboursements ({remboursements.length})</h2>
+          <table className="min-w-full text-sm">
+            <thead className="bg-blue-50 text-blue-700 text-xs uppercase">
+              <tr>{["Client","Chambre","Montant","Mode","Remboursé par","Le"].map(h => <th key={h} className="py-2 px-4 text-left">{h}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {remboursements.map(p => (
+                <tr key={p._id}>
+                  <td className="py-3 px-4">{p.client.nom}</td>
+                  <td className="py-3 px-4">#{p.client.numChambre}</td>
+                  <td className="py-3 px-4">{(-p.montant).toLocaleString("fr-FR")} F</td>
+                  <td className="py-3 px-4">{p.mode}</td>
+                  <td className="py-3 px-4">{p.par?.name || "—"}</td>
+                  <td className="py-3 px-4 text-xs">{new Date(p.le).toLocaleString("fr-FR")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {/* Annulations du mois */}
       {annulees.length > 0 && (
         <div className="bg-white rounded-2xl border border-red-100 shadow-sm overflow-x-auto">
@@ -176,7 +201,7 @@ export default function Clients() {
                   <td className="py-3 px-4">{c.nom}</td>
                   <td className="py-3 px-4 text-xs">#{c.numChambre} {c.chambreType}</td>
                   <td className="py-3 px-4">{new Date(c.dateDebut).toLocaleDateString("fr-FR", { timeZone: "UTC" })}</td>
-                  <td className="py-3 px-4">{c.montantTotal?.toLocaleString("fr-FR")} F</td>
+                  <td className="py-3 px-4">{c.montantTotal?.toLocaleString("fr-FR")} F{c.annulationTardive && " (gardé)"}</td>
                   <td className="py-3 px-4">{c.motifAnnulation}</td>
                   <td className="py-3 px-4">{c.annuleePar?.name || "—"}</td>
                   <td className="py-3 px-4 text-xs">{new Date(c.annuleeLe).toLocaleString("fr-FR")}</td>

@@ -66,7 +66,7 @@ router.patch("/:id/retirer", verifyToken, requireRole("admin"), async (req, res)
   try {
     const chambre = await Chambre.findById(req.params.id);
     if (!chambre) return res.status(404).json({ message: "Chambre introuvable." });
-    const aVenir = await Recette.findOne({ numChambre: chambre.numero, dateDepart: { $gt: new Date() } });
+    const aVenir = await Recette.findOne({ numChambre: chambre.numero, dateDepart: { $gt: new Date() }, annulationTardive: { $ne: true } });
     if (aVenir || await demandeSur(chambre.numero, new Date(), new Date(8640000000000000)))
       return res.status(409).json({ message: `La chambre ${chambre.numero} a une réservation en cours ou à venir.` });
     chambre.active = false;

@@ -29,7 +29,7 @@ export default function Calendrier() {
       return data;
     };
     Promise.all([lire("/api/chambres"), lire("/api/recettes"), lire("/api/demandes")])
-      .then(([c, r, d]) => { setChambres(c); setReservations([...r, ...d.map(x => ({ ...x, enAttente: true }))]); })
+      .then(([c, r, d]) => { setChambres(c); setReservations([...r.filter(x => !x.annulationTardive), ...d.map(x => ({ ...x, enAttente: true }))]); })
       .catch(err => setErreur(err.message))
       .finally(() => setLoading(false));
   }, []);
