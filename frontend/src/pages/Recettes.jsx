@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import { telechargerRecu } from "../recu.js";
+import { confirmer, erreur as signaler } from "../dialogue.jsx";
 
 const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
 
@@ -130,9 +131,9 @@ export default function Recettes() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!formData.dateDepart)  return alert("Veuillez saisir une date de départ.");
-    if (nuits <= 0)            return alert("La date de départ doit être après la date d'arrivée.");
-    if (!formData.modePaiement) return alert("Veuillez sélectionner un mode de paiement.");
+    if (!formData.dateDepart)  return signaler("Veuillez saisir une date de départ.");
+    if (nuits <= 0)            return signaler("La date de départ doit être après la date d'arrivée.");
+    if (!formData.modePaiement) return signaler("Veuillez sélectionner un mode de paiement.");
     setLoading(true);
     try {
       const res = await fetch(`${API}/api/recettes`, {
@@ -146,7 +147,7 @@ export default function Recettes() {
       setTypeSelectionne(null);
       setFormData({ numChambre:"", chambreType:"", nom:"", telephone:"", dateDebut: today(), dateDepart:"", modePaiement:"", montantRecu:"" });
       fetchReservations();
-    } catch (err) { alert("Erreur : " + err.message); }
+    } catch (err) { signaler(err.message); }
     finally { setLoading(false); }
   };
 
@@ -174,7 +175,7 @@ export default function Recettes() {
       if (!res.ok) throw new Error(data.message);
       setAModifier(null);
       fetchReservations();
-    } catch (err) { alert("Erreur : " + err.message); }
+    } catch (err) { signaler(err.message); }
   };
 
   const confirmerAnnulation = async (e) => {
@@ -189,7 +190,7 @@ export default function Recettes() {
       if (!res.ok) throw new Error(data.message);
       setAAnnuler(null); setMotif("");
       fetchReservations();
-    } catch (err) { alert("Erreur : " + err.message); }
+    } catch (err) { signaler(err.message); }
   };
 
   const appeler = async (r, chemin, method, corps, fermer) => {
@@ -201,7 +202,7 @@ export default function Recettes() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.message);
       fermer?.();
-    } catch (err) { alert("Erreur : " + err.message); }
+    } catch (err) { signaler(err.message); }
     await Promise.all([fetchReservations(), fetchChambres()]);
     setEnvoi(false);
   };
@@ -210,10 +211,12 @@ export default function Recettes() {
     setArgent(r); setSomme(String(Math.abs(r.montantTotal - paye(r)))); setMode(r.modePaiement || "Comptant");
   };
   const reste = argent ? argent.montantTotal - paye(argent) : 0;
-  const arriver = (r) => { if (confirm(`${r.nom} est arrivé ?`)) appeler(r, "arrivee", "PATCH"); };
-  const partir = (r) => {
+  const arriver = async (r) => {
+    if (await confirmer(`${r.nom} est arrivé ?`, { titre: "Arrivée" })) appeler(r, "arrivee", "PATCH");
+  };
+  const partir = async (r) => {
     if (r.montantTotal !== paye(r)) { setPartant(r); setMotifSolde(""); }
-    else if (confirm(`${r.nom} est parti ?`)) appeler(r, "depart", "PATCH");
+    else if (await confirmer(`${r.nom} est parti ?`, { titre: "Départ" })) appeler(r, "depart", "PATCH");
   };
 
   const annulationATemps = aAnnuler && (erreurSaisie || aAnnuler.dateDebut.slice(0, 10) >= jourUTC(2));

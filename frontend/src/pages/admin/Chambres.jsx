@@ -1,5 +1,6 @@
 // pages/admin/Chambres.jsx
 import { useState, useEffect } from "react";
+import { confirmer, informer, erreur as signaler } from "../../dialogue.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const VIDE = { numero: "", type: "", prix: "" };
@@ -9,7 +10,7 @@ export default function Chambres() {
   const [chambres, setChambres] = useState([]);
   const [form, setForm] = useState(VIDE);
   const [edition, setEdition] = useState(null); // chambre en cours de modification
-  const [message, setMessage] = useState(null);
+  const setMessage = (m) => { if (m) (m.ok ? informer : signaler)(m.texte); };
   const token = localStorage.getItem("token");
 
   const charger = () =>
@@ -49,8 +50,8 @@ export default function Chambres() {
     if (await envoyer(`/${edition._id}`, "PATCH", edition)) setEdition(null);
   };
 
-  const retirer = (c) => {
-    if (confirm(`Retirer la chambre ${c.numero} ?`)) envoyer(`/${c._id}/retirer`, "PATCH");
+  const retirer = async (c) => {
+    if (await confirmer(`Retirer la chambre ${c.numero} ?`, { titre: "Retirer une chambre", ok: "Retirer", danger: true })) envoyer(`/${c._id}/retirer`, "PATCH");
   };
 
   const types = [...new Set(chambres.map(c => c.type))];
@@ -70,7 +71,6 @@ export default function Chambres() {
         <button type="submit" className="bg-primary text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-red-900">Ajouter</button>
       </form>
 
-      {message && <p className={`text-sm ${message.ok ? "text-green-600" : "text-red-600"}`}>{message.texte}</p>}
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-x-auto">
         <table className="min-w-full text-sm">
@@ -99,7 +99,6 @@ export default function Chambres() {
             <h3 className="font-display text-lg text-primary font-bold">Chambre #{edition.numero}</h3>
             <input list="types" required value={edition.type} onChange={e => setEdition({ ...edition, type: e.target.value })} className={`${champ} w-full`} />
             <input type="number" min="1" required value={edition.prix} onChange={e => setEdition({ ...edition, prix: e.target.value })} className={`${champ} w-full`} />
-            {message && !message.ok && <p className="text-sm text-red-600">{message.texte}</p>}
             <div className="flex gap-3 justify-end">
               <button type="button" onClick={() => setEdition(null)} className="bg-gray-100 text-gray-600 px-5 py-2.5 rounded-lg text-sm font-medium">Retour</button>
               <button type="submit" className="bg-primary text-white px-5 py-2.5 rounded-lg text-sm font-semibold">Enregistrer</button>

@@ -1,6 +1,7 @@
 // pages/Depenses.jsx
 import { useState } from "react";
 import { PlusCircle, Trash2 } from "lucide-react";
+import { informer, erreur as signaler } from "../dialogue.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -47,7 +48,7 @@ export default function Depenses() {
   const [personnalisees, setPersonnalisees] = useState([]);
   const [newDep, setNewDep] = useState({ libelle: "", montant: "" });
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState("");
+  const setMessage = (m) => { if (m) (m.startsWith("❌") ? signaler : informer)(m.replace(/^\S+\s/, "")); };
 
   const updateChargesFixes = (i, val) =>
     setChargesFixes(prev => prev.map((d, idx) => idx === i ? { ...d, montant: val } : d));
@@ -140,7 +141,6 @@ export default function Depenses() {
         </button>
       </div>
 
-      {message && <p className="text-sm font-medium text-gray-700 text-center">{message}</p>}
     </div>
   );
 }

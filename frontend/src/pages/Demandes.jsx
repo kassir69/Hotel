@@ -1,5 +1,6 @@
 // pages/Demandes.jsx — demandes reçues en ligne
 import { useState, useEffect } from "react";
+import { confirmer, erreur as signaler } from "../dialogue.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const MODES = ["Comptant", "Wave", "Orange Money", "Carte de débit", "Carte de crédit"];
@@ -10,7 +11,7 @@ export default function Demandes() {
   const [modes, setModes] = useState({});
   const [recus, setRecus] = useState({});
   const [traitees, setTraitees] = useState([]); // pour prévenir le client après coup
-  const [message, setMessage] = useState("");
+  const setMessage = (m) => { if (m) signaler(m); };
   const headers = { Authorization: `Bearer ${localStorage.getItem("token")}` };
   const lien = `${window.location.origin}/reserver`;
 
@@ -27,7 +28,7 @@ export default function Demandes() {
   }, []);
 
   const traiter = async (d, action) => {
-    if (action === "refuser" && !confirm(`Refuser la demande de ${d.nom} ?`)) return;
+    if (action === "refuser" && !(await confirmer(`Refuser la demande de ${d.nom} ?`, { titre: "Refuser la demande", ok: "Refuser", danger: true }))) return;
     setMessage("");
     const res = await fetch(`${API}/api/demandes/${d._id}/${action}`, {
       method: "PATCH",
@@ -55,7 +56,6 @@ export default function Demandes() {
         <p className="text-gray-500 text-sm mt-1">Lien à partager aux clients : <a href={lien} target="_blank" rel="noreferrer" className="text-secondary underline break-all">{lien}</a></p>
       </div>
 
-      {message && <p className="text-red-600 text-sm">{message}</p>}
 
       {traitees.map(d => (
         <div key={d._id} className="bg-green-50 border border-green-100 rounded-2xl p-4 text-sm flex items-center justify-between flex-wrap gap-2">

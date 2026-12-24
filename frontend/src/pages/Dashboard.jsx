@@ -1,13 +1,14 @@
 // pages/Dashboard.jsx
 import { useState, useEffect } from "react";
 import DashboardCard from "../components/DashboardCard";
+import { informer, erreur as signaler } from "../dialogue.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 export default function Dashboard() {
   const [stats, setStats] = useState({ recettes: 0, depenses: 0, recettesMois: 0, depensesMois: 0 });
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState("");
+  const setMessage = (m) => { if (m) (m.startsWith("❌") ? signaler : informer)(m.replace(/^\S+\s/, "")); };
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
   useEffect(() => {
@@ -90,7 +91,6 @@ export default function Dashboard() {
             className="bg-secondary text-white px-6 py-2.5 rounded-lg font-medium hover:bg-yellow-800 transition text-sm">
             Envoyer le rapport
           </button>
-          {message && <p className="mt-3 text-sm font-medium text-gray-700">{message}</p>}
         </div>
       )}
     </div>

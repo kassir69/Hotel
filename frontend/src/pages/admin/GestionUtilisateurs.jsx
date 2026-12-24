@@ -1,6 +1,7 @@
 // pages/admin/GestionUtilisateurs.jsx
 import { useState, useEffect } from "react";
 import { Trash2, Shield, UserPlus } from "lucide-react";
+import { confirmer, informer, erreur as signaler } from "../../dialogue.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -13,7 +14,7 @@ export default function GestionUtilisateurs() {
   const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
 
   const [form, setForm] = useState(VIDE);
-  const [message, setMessage] = useState(null); // { ok, texte }
+  const setMessage = (m) => { if (m) (m.ok ? informer : signaler)(m.texte); };
   const [envoi, setEnvoi] = useState(false);
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -61,7 +62,7 @@ export default function GestionUtilisateurs() {
   };
 
   const supprimer = async (id) => {
-    if (!confirm("Supprimer cet utilisateur ?")) return;
+    if (!(await confirmer("Supprimer cet utilisateur ?", { titre: "Suppression", ok: "Supprimer", danger: true }))) return;
     await fetch(`${API}/api/admin/users/${id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
     fetchUsers();
   };
@@ -84,7 +85,6 @@ export default function GestionUtilisateurs() {
             <option value="admin">Admin</option>
           </select>
         </div>
-        {message && <p className={`text-sm ${message.ok ? "text-green-600" : "text-red-600"}`}>{message.texte}</p>}
         <button type="submit" disabled={envoi} className="bg-primary text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-red-900 disabled:opacity-60">
           {envoi ? "Création..." : "Créer le compte"}
         </button>

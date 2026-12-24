@@ -1,5 +1,6 @@
 // État des chambres : propre, à nettoyer ou en panne
 import { useState, useEffect } from "react";
+import { erreur as signaler, informer, demander } from "../dialogue.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const ETATS = {
@@ -36,15 +37,15 @@ export default function EtatChambres() {
   const changer = async (c, etat) => {
     let note = "";
     if (etat === "panne") {
-      note = prompt(`Chambre ${c.numero} : quelle est la panne ?`)?.trim();
+      note = await demander("Quelle est la panne ?", { titre: `Chambre ${c.numero} en panne`, saisie: "Ex. : la climatisation ne marche plus" });
       if (!note) return;
     }
     const res = await fetch(`${API}/api/chambres/${c._id}/etat`, {
       method: "PATCH", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ etat, note }),
     });
     const data = await res.json();
-    if (!res.ok) alert("Erreur : " + data.message);
-    else if (data.avertissement) alert(data.avertissement);
+    if (!res.ok) signaler(data.message);
+    else if (data.avertissement) informer(data.avertissement, "Attention");
     charger();
   };
 

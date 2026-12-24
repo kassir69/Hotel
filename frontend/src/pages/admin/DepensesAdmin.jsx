@@ -1,6 +1,7 @@
 // pages/admin/DepensesAdmin.jsx
 import { useState, useEffect } from "react";
 import { Trash2, Pencil, ChevronLeft, ChevronRight, Check, X } from "lucide-react";
+import { confirmer } from "../../dialogue.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
@@ -39,7 +40,7 @@ export default function DepensesAdmin() {
   useEffect(() => { fetchDepenses(); }, [month, year]);
 
   const handleDelete = async (id) => {
-    if (!confirm("Supprimer cette dépense ?")) return;
+    if (!(await confirmer("Supprimer cette dépense ?", { titre: "Suppression", ok: "Supprimer", danger: true }))) return;
     await fetch(`${API}/api/depenses/${id}`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${token}` },

@@ -1,12 +1,13 @@
 // pages/Login.jsx
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { erreur as signaler } from "../dialogue.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 export default function Login({ onLogin }) {
   const [form, setForm] = useState({ email: "", password: "" });
-  const [error, setError] = useState("");
+  const setError = (m) => { if (m) signaler(m); };
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -43,7 +44,6 @@ export default function Login({ onLogin }) {
           <p className="text-gray-400 text-sm">Connectez-vous à votre espace</p>
         </div>
 
-        {error && <div className="bg-red-50 text-red-600 text-sm px-4 py-3 rounded-lg mb-4">{error}</div>}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

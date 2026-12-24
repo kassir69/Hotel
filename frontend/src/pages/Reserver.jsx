@@ -1,5 +1,6 @@
 // pages/Reserver.jsx — page publique de réservation
 import { useState } from "react";
+import { erreur as signaler } from "../dialogue.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const champ = "w-full border border-gray-200 rounded-lg px-4 py-3 text-sm bg-white focus:outline-none focus:border-primary";
@@ -13,7 +14,7 @@ export default function Reserver() {
   const [resultat, setResultat] = useState(null);
   const [type, setType] = useState("");
   const [client, setClient] = useState({ nom: "", telephone: "", site: "" });
-  const [erreur, setErreur] = useState("");
+  const setErreur = (m) => { if (m) signaler(m); };
   const [succes, setSucces] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -99,7 +100,6 @@ export default function Reserver() {
               </form>
             )}
 
-            {erreur && <p className="text-sm text-red-600 text-center">{erreur}</p>}
           </>
         )}
       </div>
