@@ -79,12 +79,15 @@ export default function Recettes() {
     } catch (err) { console.error(err); }
   };
 
-  useEffect(() => {
-    fetchReservations();
+  const fetchChambres = () =>
     fetch(`${API}/api/chambres`, { headers })
       .then(r => r.json())
       .then(d => setChambres(Array.isArray(d) ? d : []))
       .catch(console.error);
+
+  useEffect(() => {
+    fetchReservations();
+    fetchChambres();
   }, []);
 
   // Regroupe les chambres par type
@@ -104,6 +107,8 @@ export default function Recettes() {
     }).map(r => r.numChambre)
   );
 
+  const etats = Object.fromEntries(chambres.map(c => [c.numero, c.etat]));
+
   const chambreInfo = CHAMBRES_PAR_TYPE.find(c => c.type === formData.chambreType);
   const nuits        = diffNuits(formData.dateDebut, formData.dateDepart);
   const montantTotal = chambreInfo ? chambreInfo.prix * nuits : 0;
@@ -114,7 +119,7 @@ export default function Recettes() {
   };
 
   const handleNumClick = (num, groupe) => {
-    if (chambresOccupees.has(num)) return;
+    if (chambresOccupees.has(num) || etats[num] === "panne") return;
     setFormData({
       numChambre: num, chambreType: groupe.type,
       nom: "", telephone: "", dateDebut: today(), dateDepart: "", modePaiement: "", montantRecu: "",
@@ -197,7 +202,7 @@ export default function Recettes() {
       if (!res.ok) throw new Error(data.message);
       fermer?.();
     } catch (err) { alert("Erreur : " + err.message); }
-    await fetchReservations();
+    await Promise.all([fetchReservations(), fetchChambres()]);
     setEnvoi(false);
   };
 
@@ -304,7 +309,7 @@ export default function Recettes() {
       {/* Grille des types de chambres */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {CHAMBRES_PAR_TYPE.map((groupe) => {
-          const dispo = groupe.nums.filter(n => !chambresOccupees.has(n)).length;
+          const dispo = groupe.nums.filter(n => !chambresOccupees.has(n) && etats[n] !== "panne").length;
           const total = groupe.nums.length;
           const isOpen = typeSelectionne?.type === groupe.type;
 
@@ -337,7 +342,8 @@ export default function Recettes() {
                   <p className="text-xs text-gray-400 mb-3 font-medium">Choisir une chambre :</p>
                   <div className="flex flex-wrap gap-2">
                     {groupe.nums.map(num => {
-                      const occupe = chambresOccupees.has(num);
+                      const panne  = etats[num] === "panne";
+                      const occupe = chambresOccupees.has(num) || panne;
                       const resa   = reservations.find(r => {
                         const debut  = new Date(r.dateDebut);  debut.setHours(0,0,0,0);
                         const depart = new Date(r.dateDepart); depart.setHours(0,0,0,0);
@@ -348,7 +354,7 @@ export default function Recettes() {
                           <button
                             onClick={() => handleNumClick(num, groupe)}
                             disabled={occupe}
-                            title={occupe && resa ? `Occupée par ${resa.nom} jusqu'au ${formatDate(resa.dateDepart)}` : "Disponible"}
+                            title={panne ? "En panne" : occupe && resa ? `Occupée par ${resa.nom} jusqu'au ${formatDate(resa.dateDepart)}` : "Disponible"}
                             className={`w-14 h-14 rounded-xl text-lg font-display font-bold border-2 transition-all ${
                               occupe
                                 ? "bg-red-50 border-red-200 text-red-400 cursor-not-allowed"
@@ -360,7 +366,7 @@ export default function Recettes() {
                             {num}
                           </button>
                           <p className={`text-xs mt-1 font-medium ${occupe ? "text-red-400" : "text-green-600"}`}>
-                            {occupe ? "Occupée" : "Libre"}
+                            {panne ? "En panne" : occupe ? "Occupée" : etats[num] === "a_nettoyer" ? "À nettoyer" : "Libre"}
                           </p>
                         </div>
                       );

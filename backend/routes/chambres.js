@@ -46,6 +46,36 @@ router.post("/", verifyToken, requireRole("admin"), async (req, res) => {
   }
 });
 
+// PATCH /api/chambres/:id/etat — propre, à nettoyer ou en panne (tout le personnel)
+router.patch("/:id/etat", verifyToken, async (req, res) => {
+  try {
+    const { etat } = req.body;
+    const note = typeof req.body.note === "string" ? req.body.note.trim().slice(0, 200) : "";
+    if (!["propre", "a_nettoyer", "panne"].includes(etat))
+      return res.status(400).json({ message: "État inconnu." });
+    if (etat === "panne" && note.length < 3)
+      return res.status(400).json({ message: "Décrivez la panne." });
+
+    const chambre = await Chambre.findByIdAndUpdate(
+      req.params.id,
+      { etat, note: etat === "panne" ? note : "", etatPar: req.user.id, etatLe: new Date() },
+      { new: true }
+    );
+    if (!chambre) return res.status(404).json({ message: "Chambre introuvable." });
+
+    let avertissement;
+    if (etat === "panne" && await Recette.findOne({
+      numChambre: chambre.numero, dateDepart: { $gt: new Date() },
+      departLe: null, annulationTardive: { $ne: true },
+    }))
+      avertissement = `Attention : la chambre ${chambre.numero} a une réservation en cours ou à venir. Prévenez le client.`;
+    res.json({ message: "État mis à jour.", avertissement });
+  } catch (err) {
+    console.error("Erreur état chambre:", err);
+    res.status(500).json({ message: "Erreur serveur." });
+  }
+});
+
 // PATCH /api/chambres/:id — changer le type ou le tarif
 router.patch("/:id", verifyToken, requireRole("admin"), async (req, res) => {
   try {

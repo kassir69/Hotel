@@ -2,6 +2,7 @@
 import express from "express";
 import Demande, { enAttente } from "../models/Demande.js";
 import Recette from "../models/Recette.js";
+import Chambre from "../models/Chambre.js";
 import { verifyToken } from "../middlewares/auth.js";
 
 const router = express.Router();
@@ -37,6 +38,11 @@ router.patch("/:id/confirmer", verifyToken, async (req, res) => {
     if (conflit) {
       await Demande.updateOne({ _id: d._id }, { statut: "en_attente" });
       return res.status(409).json({ message: `Chambre ${d.numChambre} déjà réservée à ces dates.` });
+    }
+
+    if (await Chambre.findOne({ numero: d.numChambre, etat: "panne" })) {
+      await Demande.updateOne({ _id: d._id }, { statut: "en_attente" });
+      return res.status(409).json({ message: `Chambre ${d.numChambre} en panne.` });
     }
 
     if (recu > d.montantTotal) {

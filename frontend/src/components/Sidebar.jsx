@@ -1,7 +1,7 @@
 // components/Sidebar.jsx
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, DollarSign, ArrowDownCircle, FileText, Users, UserCheck, BedDouble, CalendarDays, Inbox, Menu } from "lucide-react";
+import { LayoutDashboard, DollarSign, ArrowDownCircle, FileText, Users, UserCheck, BedDouble, CalendarDays, Inbox, Menu, Sparkles } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -34,6 +34,7 @@ export default function Sidebar({ user }) {
     { to: "/",         icon: <LayoutDashboard size={18} />, label: "Dashboard" },
     { to: "/demandes",      icon: <Inbox size={18} />,           label: "Demandes" },
     { to: "/calendrier",    icon: <CalendarDays size={18} />,    label: "Calendrier" },
+    { to: "/etat-chambres", icon: <Sparkles size={18} />,        label: "État des chambres" },
     { to: "/recettes", icon: <DollarSign size={18} />,      label: "Réservations" },
     { to: "/depenses", icon: <ArrowDownCircle size={18} />, label: "Dépenses" },
   ];
@@ -42,6 +43,7 @@ export default function Sidebar({ user }) {
     { to: "/",              icon: <LayoutDashboard size={18} />, label: "Dashboard" },
     { to: "/demandes",      icon: <Inbox size={18} />,           label: "Demandes" },
     { to: "/calendrier",    icon: <CalendarDays size={18} />,    label: "Calendrier" },
+    { to: "/etat-chambres", icon: <Sparkles size={18} />,        label: "État des chambres" },
     { to: "/clients",       icon: <UserCheck size={18} />,       label: "Clients" },
     { to: "/depenses-admin",icon: <ArrowDownCircle size={18} />, label: "Dépenses" },
     { to: "/rapport",       icon: <FileText size={18} />,        label: "Rapport financier" },

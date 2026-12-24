@@ -107,6 +107,7 @@ export default function Calendrier() {
                   <td className="sticky left-0 z-10 bg-white px-3 py-1.5 border-b border-gray-50 whitespace-nowrap">
                     <span className="font-bold text-primary">#{c.numero}</span>
                     <span className="block text-[10px] text-gray-400">{c.type}</span>
+                    {c.etat === "panne" && <span className="block text-[10px] font-bold text-red-600">En panne</span>}
                   </td>
                   {jours.map(j => {
                     const r = resaDe(c.numero, j);

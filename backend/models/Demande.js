@@ -2,6 +2,7 @@
 // Séparée des réservations : elle ne compte dans les recettes qu'après confirmation.
 import mongoose from "mongoose";
 import Recette from "./Recette.js";
+import Chambre from "./Chambre.js";
 
 export const DELAI_HEURES = 24;
 
@@ -33,6 +34,7 @@ export const demandeSur = (numChambre, debut, depart) =>
   Demande.findOne({ ...enAttente(), ...chevauche(numChambre, debut, depart) });
 
 export async function chambreLibre(numChambre, debut, depart) {
+  if (await Chambre.findOne({ numero: numChambre, etat: "panne" })) return false;
   if (await Recette.findOne({ ...chevauche(numChambre, debut, depart), annulationTardive: { $ne: true } })) return false;
   return !(await demandeSur(numChambre, debut, depart));
 }

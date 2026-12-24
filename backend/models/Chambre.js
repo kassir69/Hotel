@@ -7,6 +7,10 @@ const chambreSchema = new mongoose.Schema({
   type:   { type: String, required: true, trim: true },
   prix:   { type: Number, required: true, min: 0 },
   active: { type: Boolean, default: true },
+  etat:    { type: String, enum: ["propre", "a_nettoyer", "panne"], default: "propre" },
+  note:    { type: String, trim: true }, // description de la panne
+  etatPar: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+  etatLe:  { type: Date },
 }, { timestamps: true });
 
 const Chambre = mongoose.model("Chambre", chambreSchema);

@@ -18,6 +18,8 @@ router.post("/", verifyToken, async (req, res) => {
     await initialiserChambres();
     const chambre = await Chambre.findOne({ numero: Number(numChambre), active: true });
     if (!chambre) return res.status(400).json({ message: "Chambre introuvable." });
+    if (chambre.etat === "panne")
+      return res.status(409).json({ message: `Chambre ${numChambre} en panne.` });
 
     const debut   = new Date(dateDebut);
     const depart  = new Date(dateDepart);
@@ -68,6 +70,8 @@ router.get("/", verifyToken, async (req, res) => {
     res.status(500).json({ message: "Erreur serveur." });
   }
 });
+
+const enPanne = (numero) => Chambre.findOne({ numero, etat: "panne" });
 
 // Retrouve une réservation encore active
 async function lire(req, res) {
@@ -145,6 +149,8 @@ router.patch("/:id/arrivee", verifyToken, async (req, res) => {
     if (recette.arriveeLe) return res.status(400).json({ message: "Arrivée déjà enregistrée." });
     if (recette.dateDebut > aujourdhui())
       return res.status(400).json({ message: "La date d'arrivée n'est pas encore atteinte." });
+    if (await enPanne(recette.numChambre))
+      return res.status(409).json({ message: `Chambre ${recette.numChambre} en panne : réparez-la d'abord.` });
     recette.arriveeLe = new Date();
     recette.arriveePar = req.user.id;
     await recette.save();
@@ -179,6 +185,10 @@ router.patch("/:id/depart", verifyToken, async (req, res) => {
     recette.departPar = req.user.id;
     recette.motifSolde = motif || undefined;
     await recette.save();
+    await Chambre.updateOne(
+      { numero: recette.numChambre, etat: { $ne: "panne" } },
+      { etat: "a_nettoyer", etatPar: req.user.id, etatLe: new Date() }
+    );
     res.json({ message: "Départ enregistré." });
   } catch (err) { echec(res, err, "Erreur départ:"); }
 });
@@ -212,6 +222,9 @@ router.patch("/:id/sejour", verifyToken, async (req, res) => {
 
     if (await demandeSur(recette.numChambre, recette.dateDebut, depart))
       return res.status(409).json({ message: "Une demande en ligne est en attente sur ces dates (voir Demandes)." });
+
+    if (depart > recette.dateDepart && await enPanne(recette.numChambre))
+      return res.status(409).json({ message: `Chambre ${recette.numChambre} en panne : impossible de prolonger.` });
 
     suivre(recette);
     const erreur = req.body.erreurSaisie === true && req.user.role === "admin";
