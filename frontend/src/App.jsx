@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
 import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
+import Bandeau from "./components/Bandeau";
 import PrivateRoute from "./components/PrivateRoute";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
@@ -51,6 +52,7 @@ function App() {
         {isLoggedIn && !pagePublique && <Sidebar user={user} />}
         <div className="flex-1 flex flex-col min-h-0 min-w-0">
           {isLoggedIn && !pagePublique && <Header user={user} onLogout={handleLogout} />}
+          {isLoggedIn && !pagePublique && <Bandeau />}
           <main className="flex-1 overflow-y-auto bg-[#f8f5f0]">
             <Routes>
               <Route path="/reserver" element={<Reserver />} />
