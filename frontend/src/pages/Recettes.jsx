@@ -1,5 +1,6 @@
 // pages/Recettes.jsx
 import { useState, useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ChevronRight, ChevronLeft } from "lucide-react";
 import { telechargerRecu } from "../recu.js";
 import { confirmer, erreur as signaler } from "../dialogue.jsx";
@@ -95,6 +96,21 @@ export default function Recettes() {
     fetchReservations();
     fetchChambres();
   }, []);
+
+  // Arrivée depuis une case libre du calendrier : formulaire déjà rempli
+  const { state: depuisCalendrier } = useLocation();
+  const aller = useNavigate();
+  useEffect(() => {
+    if (!depuisCalendrier?.numChambre) return;
+    const c = chambres.find(x => x.numero === depuisCalendrier.numChambre);
+    if (!c) return;
+    const lendemain = new Date(Date.parse(depuisCalendrier.dateDebut) + 86400000).toISOString().slice(0, 10);
+    setFormData({ numChambre: c.numero, chambreType: c.type, nom: "", telephone: "",
+      dateDebut: depuisCalendrier.dateDebut, dateDepart: lendemain, modePaiement: "", montantRecu: "" });
+    setShowForm(true);
+    aller("/recettes", { replace: true, state: null });
+    setTimeout(() => document.getElementById("form-resa")?.scrollIntoView({ behavior: "smooth" }), 200);
+  }, [chambres, depuisCalendrier]);
 
   // Regroupe les chambres par type
   const CHAMBRES_PAR_TYPE = Object.values(chambres.reduce((acc, c) => {
