@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { Trash2, Pencil, ChevronLeft, ChevronRight, Check, X } from "lucide-react";
 import { confirmer } from "../../dialogue.jsx";
+import { Link } from "react-router-dom";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
@@ -74,6 +75,7 @@ export default function DepensesAdmin() {
       <div>
         <h1 className="font-display text-2xl text-gray-800 font-bold">Dépenses</h1>
         <p className="text-gray-400 text-sm mt-1">Historique complet — modification et suppression disponibles</p>
+        <Link to="/depenses" className="inline-block mt-3 bg-primary text-white px-4 py-2 rounded-lg text-sm font-semibold">Ajouter des dépenses</Link>
       </div>
 
       {/* Sélecteur mois */}

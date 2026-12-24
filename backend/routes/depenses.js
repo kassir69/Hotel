@@ -1,6 +1,7 @@
 // routes/depenses.js
 import express from "express";
 import Depense from "../models/Depense.js";
+import { reglages, soldePetiteCaisse } from "../models/Caisse.js";
 import { verifyToken, requireRole } from "../middlewares/auth.js";
 
 const router = express.Router();
@@ -12,15 +13,35 @@ router.post("/bulk", verifyToken, async (req, res) => {
     if (!Array.isArray(depenses) || depenses.length === 0)
       return res.status(400).json({ message: "Aucune dépense reçue." });
 
+    // On ne reprend que les champs autorisés ; la réception paie avec la petite caisse
+    const admin = req.user.role === "admin";
+    const { plafond } = await reglages();
     const depensesAEnregistrer = depenses
-      .filter(d => d.montant > 0)
-      .map(d => ({ ...d, createdBy: req.user.id }));
+      .filter(d => Number(d.montant) > 0)
+      .map(d => ({
+        libelle: d.libelle, montant: Number(d.montant), type: d.type, createdBy: req.user.id,
+        payeePar: admin ? "admin" : "petite_caisse",
+        statut: !admin && Number(d.montant) > plafond ? "en_attente" : "validee",
+      }));
 
     if (depensesAEnregistrer.length === 0)
       return res.status(400).json({ message: "Aucune dépense avec un montant > 0." });
+    if (!admin && depensesAEnregistrer.some(d => d.type === "fixe"))
+      return res.status(403).json({ message: "Les charges fixes sont payées par l'admin." });
+
+    if (!admin) {
+      const aPayer = depensesAEnregistrer.filter(d => d.statut === "validee").reduce((s, d) => s + d.montant, 0);
+      const solde = await soldePetiteCaisse();
+      if (aPayer > solde)
+        return res.status(409).json({ message: `Petite caisse insuffisante : il reste ${solde.toLocaleString("fr-FR")} F.` });
+    }
 
     const created = await Depense.insertMany(depensesAEnregistrer);
-    res.status(201).json({ message: `${created.length} dépense(s) enregistrée(s).`, depenses: created });
+    const attente = created.filter(d => d.statut === "en_attente").length;
+    res.status(201).json({
+      message: `${created.length - attente} dépense(s) enregistrée(s).` +
+        (attente ? ` ${attente} en attente de l'accord de l'admin (au-dessus de ${plafond.toLocaleString("fr-FR")} F).` : ""),
+    });
   } catch (err) {
     console.error("Erreur bulk depenses:", err);
     res.status(500).json({ message: "Erreur serveur." });

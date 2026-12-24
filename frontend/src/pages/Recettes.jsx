@@ -27,7 +27,7 @@ const paye = (r) => r.suiviPaiements ? r.paiements.reduce((s, p) => s + p.montan
 // Même règle que le serveur : remboursement seulement si prévenu 48 h avant
 const nouveauMontant = (r, depart, erreurSaisie) => {
   const nuits = diffNuits(r.dateDebut.slice(0, 10), depart);
-  const plein = nuits * r.prixParNuit;
+  const plein = nuits * r.prixParNuit + (r.ajustement || 0);
   if (erreurSaisie) return plein;
   if (depart > r.dateDepart.slice(0, 10)) return Math.max(r.montantTotal, plein);
   if (depart < jourUTC(2)) return r.montantTotal;
@@ -70,6 +70,8 @@ export default function Recettes() {
   const [aDeplacer, setADeplacer] = useState(null); // changement de chambre
   const [nouvelleChambre, setNouvelleChambre] = useState("");
   const [motifChambre, setMotifChambre] = useState("");
+  const [detailPanne, setDetailPanne] = useState("");
+  const [offert, setOffert] = useState(false);
   const admin = JSON.parse(localStorage.getItem("user") || "{}").role === "admin";
 
   const token   = localStorage.getItem("token");
@@ -232,6 +234,17 @@ export default function Recettes() {
       x.dateDebut.slice(0, 10) < r.dateDepart.slice(0, 10) && x.dateDepart.slice(0, 10) > debut);
   });
 
+  // Calcul affiché avant de changer de chambre (même règle que le serveur)
+  const choisie = chambres.find(c => String(c.numero) === nouvelleChambre);
+  let calcul = null;
+  if (aDeplacer && choisie) {
+    const debut = aDeplacer.dateDebut.slice(0, 10) > jourUTC() ? aDeplacer.dateDebut.slice(0, 10) : jourUTC();
+    const restantes = diffNuits(debut, aDeplacer.dateDepart.slice(0, 10));
+    const ecart = choisie.prix - aDeplacer.prixParNuit;
+    const total = aDeplacer.montantTotal + (ecart > 0 && offert ? 0 : ecart * restantes);
+    calcul = { restantes, ecart, total, solde: total - paye(aDeplacer) };
+  }
+
   const actions = (r) => (
     <>
                     <button onClick={() => telechargerRecu(r)} className="text-blue-700 hover:underline">Reçu</button>
@@ -246,7 +259,7 @@ export default function Recettes() {
                         {r.departLe && <span className="text-gray-400">Parti</span>}
                         <button onClick={() => ouvrirArgent(r)} className="text-green-700 hover:underline">Paiement</button>
                         {!r.departLe && <button onClick={() => ouvrirModification(r)} className="text-secondary hover:underline">Modifier</button>}
-                        {!r.departLe && <button onClick={() => { setADeplacer(r); setNouvelleChambre(""); setMotifChambre(""); }} className="text-purple-700 hover:underline">Changer de chambre</button>}
+                        {!r.departLe && <button onClick={() => { setADeplacer(r); setNouvelleChambre(""); setMotifChambre(""); setDetailPanne(""); setOffert(false); }} className="text-purple-700 hover:underline">Changer de chambre</button>}
                         {!r.departLe && (!r.arriveeLe || admin) && (
                           <button onClick={() => { setAAnnuler(r); setMotif(""); setErreurSaisie(false); setMode(r.modePaiement || "Comptant"); }} className="text-red-500 hover:text-red-700">Annuler</button>
                         )}
@@ -301,19 +314,40 @@ export default function Recettes() {
 
       {aDeplacer && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4">
-          <form onSubmit={e => { e.preventDefault(); appeler(aDeplacer, "chambre", "PATCH", { numChambre: Number(nouvelleChambre), motif: motifChambre }, () => setADeplacer(null)); }}
+          <form onSubmit={e => { e.preventDefault(); appeler(aDeplacer, "chambre", "PATCH", { numChambre: Number(nouvelleChambre), motif: motifChambre === "Autre" ? detailPanne : motifChambre, offert }, () => setADeplacer(null)); }}
             className="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="font-display text-lg text-primary font-bold">Changer de chambre</h3>
-            <p className="text-sm text-gray-600">{aDeplacer.nom} — actuellement chambre #{aDeplacer.numChambre}. Le prix ne change pas.</p>
+            <p className="text-sm text-gray-600">{aDeplacer.nom} — actuellement chambre #{aDeplacer.numChambre}, qui sera marquée En panne.</p>
+            <select required value={motifChambre} onChange={e => setMotifChambre(e.target.value)} className={champ + " bg-white"}>
+              <option value="" disabled>Quelle est la panne ?</option>
+              {["Ventilateur en panne", "Climatiseur en panne", "Lumière en panne", "Lit cassé", "Autre"].map(m => <option key={m}>{m}</option>)}
+            </select>
+            {motifChambre === "Autre" && (
+              <input required minLength={3} maxLength={200} value={detailPanne} onChange={e => setDetailPanne(e.target.value)}
+                placeholder="Décrivez la panne" className={champ} />
+            )}
             <select required value={nouvelleChambre} onChange={e => setNouvelleChambre(e.target.value)} className={champ + " bg-white"}>
               <option value="" disabled>Nouvelle chambre...</option>
               {libresPour(aDeplacer).map(c => (
-                <option key={c.numero} value={c.numero}>#{c.numero} — {c.type}{c.etat === "a_nettoyer" ? " (à nettoyer)" : ""}</option>
+                <option key={c.numero} value={c.numero}>#{c.numero} — {c.type} — {F(c.prix)}{c.etat === "a_nettoyer" ? " (à nettoyer)" : ""}</option>
               ))}
             </select>
             {libresPour(aDeplacer).length === 0 && <p className="text-sm text-red-600">Aucune chambre libre sur ces dates.</p>}
-            <textarea value={motifChambre} onChange={e => setMotifChambre(e.target.value)} required minLength={3} rows={2}
-              placeholder="Motif (obligatoire)" className={champ} />
+            {calcul && (
+              <div className="bg-gray-50 rounded-lg px-4 py-3 text-sm space-y-1">
+                <p>Nuits restantes : <b>{calcul.restantes}</b></p>
+                <p>Total : {F(aDeplacer.montantTotal)} → <b>{F(calcul.total)}</b></p>
+                <p className={`font-bold ${calcul.solde > 0 ? "text-green-700" : calcul.solde < 0 ? "text-red-600" : "text-gray-500"}`}>
+                  {calcul.solde > 0 ? `Le client doit payer : ${F(calcul.solde)}` : calcul.solde < 0 ? `À rendre au client : ${F(-calcul.solde)}` : "Rien à payer ni à rendre"}
+                </p>
+              </div>
+            )}
+            {calcul?.ecart > 0 && (
+              <label className="flex items-center gap-2 text-sm text-gray-600">
+                <input type="checkbox" checked={offert} onChange={e => setOffert(e.target.checked)} />
+                Ne pas faire payer la différence (geste de l'hôtel)
+              </label>
+            )}
             <div className="flex gap-3 justify-end">
               <button type="button" onClick={() => setADeplacer(null)} className="bg-gray-100 text-gray-600 px-5 py-2.5 rounded-lg text-sm font-medium">Retour</button>
               <button type="submit" disabled={envoi} className="bg-primary text-white px-5 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-50">Confirmer</button>

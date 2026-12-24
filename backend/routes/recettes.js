@@ -142,11 +142,11 @@ router.post("/:id/paiements", verifyToken, async (req, res) => {
   } catch (err) { echec(res, err, "Erreur paiement:"); }
 });
 
-// PATCH /api/recettes/:id/chambre — déplacer le client, au même prix
+// PATCH /api/recettes/:id/chambre — déplacer le client à cause d'une panne
 router.patch("/:id/chambre", verifyToken, async (req, res) => {
   try {
-    const motif = typeof req.body.motif === "string" ? req.body.motif.trim() : "";
-    if (motif.length < 3) return res.status(400).json({ message: "Le motif est obligatoire." });
+    const motif = typeof req.body.motif === "string" ? req.body.motif.trim().slice(0, 200) : "";
+    if (motif.length < 3) return res.status(400).json({ message: "Indiquez la panne." });
 
     const recette = await lire(req, res);
     if (!recette) return;
@@ -169,18 +169,31 @@ router.patch("/:id/chambre", verifyToken, async (req, res) => {
     if (await demandeSur(numero, debut, recette.dateDepart))
       return res.status(409).json({ message: `Chambre ${numero} : une demande en ligne est en attente (voir Demandes).` });
 
+    // Les nuits restantes passent au tarif de la nouvelle chambre
     const ancienne = recette.numChambre;
-    recette.modifications.push({ ancienneChambre: ancienne, nouvelleChambre: numero, motif, par: req.user.id });
+    const ancienMontant = recette.montantTotal;
+    const restantes = Math.max(0, jours(debut, recette.dateDepart));
+    const ecart = chambre.prix - recette.prixParNuit;
+    const offert = ecart > 0 && req.body.offert === true;
+    suivre(recette);
+    if (!offert && ecart !== 0) {
+      recette.montantTotal += ecart * restantes;
+      recette.ajustement = (recette.ajustement || 0) - ecart * (recette.nuits - restantes);
+      recette.prixParNuit = chambre.prix;
+    }
+    recette.modifications.push({
+      ancienneChambre: ancienne, nouvelleChambre: numero, motif, par: req.user.id,
+      ancienMontant, nouveauMontant: recette.montantTotal,
+    });
     recette.numChambre = numero;
     recette.chambreType = chambre.type;
     await recette.save();
 
-    // La chambre quittée par un client déjà arrivé est à nettoyer
-    if (recette.arriveeLe)
-      await Chambre.updateOne(
-        { numero: ancienne, etat: { $ne: "panne" } },
-        { etat: "a_nettoyer", etatPar: req.user.id, etatLe: new Date() }
-      );
+    // La chambre quittée est en panne
+    await Chambre.updateOne(
+      { numero: ancienne },
+      { etat: "panne", note: motif, etatPar: req.user.id, etatLe: new Date() }
+    );
     res.json({ message: `Client déplacé en chambre ${numero}.` });
   } catch (err) { echec(res, err, "Erreur changement de chambre:"); }
 });

@@ -11,6 +11,7 @@ import Depenses from "./pages/Depenses";
 import Calendrier from "./pages/Calendrier";
 import Reserver from "./pages/Reserver";
 import Demandes from "./pages/Demandes";
+import Caisse from "./pages/Caisse";
 import EtatChambres from "./pages/EtatChambres";
 import RapportFinancier from "./pages/admin/RapportFinancier";
 import GestionUtilisateurs from "./pages/admin/GestionUtilisateurs";
@@ -59,6 +60,7 @@ function App() {
               <Route path="/recettes" element={<PrivateRoute user={user}><Recettes /></PrivateRoute>} />
               <Route path="/demandes"   element={<PrivateRoute user={user}><Demandes /></PrivateRoute>} />
               <Route path="/etat-chambres" element={<PrivateRoute user={user}><EtatChambres /></PrivateRoute>} />
+              <Route path="/caisse" element={<PrivateRoute user={user}><Caisse /></PrivateRoute>} />
               <Route path="/calendrier" element={<PrivateRoute user={user}><Calendrier /></PrivateRoute>} />
               <Route path="/depenses" element={<PrivateRoute user={user}><Depenses /></PrivateRoute>} />
 

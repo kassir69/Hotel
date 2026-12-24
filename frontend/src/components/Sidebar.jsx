@@ -1,7 +1,7 @@
 // components/Sidebar.jsx
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { LayoutDashboard, DollarSign, ArrowDownCircle, FileText, Users, UserCheck, BedDouble, CalendarDays, Inbox, Menu, Sparkles } from "lucide-react";
+import { LayoutDashboard, DollarSign, ArrowDownCircle, FileText, Users, UserCheck, BedDouble, CalendarDays, Inbox, Menu, Sparkles, Wallet } from "lucide-react";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
@@ -25,6 +25,20 @@ export default function Sidebar({ user }) {
     return () => { clearInterval(minuteur); window.removeEventListener("demandes-changees", compter); };
   }, [location.pathname]);
 
+  const [aValider, setAValider] = useState(0);
+  useEffect(() => {
+    if (user?.role !== "admin") return setAValider(0);
+    const compter = () =>
+      fetch(`${API}/api/caisse`, { headers: { Authorization: `Bearer ${localStorage.getItem("token")}` } })
+        .then(r => r.json())
+        .then(d => { if (Array.isArray(d.attente)) setAValider(d.attente.length); })
+        .catch(() => {});
+    compter();
+    const minuteur = setInterval(compter, 30000);
+    window.addEventListener("caisse-changee", compter);
+    return () => { clearInterval(minuteur); window.removeEventListener("caisse-changee", compter); };
+  }, [location.pathname, user?.role]);
+
   // Le nombre apparaît aussi dans le titre de l'onglet
   useEffect(() => {
     document.title = enAttente > 0 ? `(${enAttente}) Hôtel Appolon` : "Hôtel Appolon";
@@ -37,6 +51,7 @@ export default function Sidebar({ user }) {
     { to: "/etat-chambres", icon: <Sparkles size={18} />,        label: "État des chambres" },
     { to: "/recettes", icon: <DollarSign size={18} />,      label: "Réservations" },
     { to: "/depenses", icon: <ArrowDownCircle size={18} />, label: "Dépenses" },
+    { to: "/caisse",   icon: <Wallet size={18} />,          label: "Caisse" },
   ];
 
   const adminLinks = [
@@ -46,6 +61,7 @@ export default function Sidebar({ user }) {
     { to: "/etat-chambres", icon: <Sparkles size={18} />,        label: "État des chambres" },
     { to: "/clients",       icon: <UserCheck size={18} />,       label: "Clients" },
     { to: "/depenses-admin",icon: <ArrowDownCircle size={18} />, label: "Dépenses" },
+    { to: "/caisse",   icon: <Wallet size={18} />,          label: "Caisse" },
     { to: "/rapport",       icon: <FileText size={18} />,        label: "Rapport financier" },
     { to: "/chambres",      icon: <BedDouble size={18} />,       label: "Chambres" },
     { to: "/utilisateurs",  icon: <Users size={18} />,           label: "Utilisateurs" },
@@ -58,9 +74,9 @@ export default function Sidebar({ user }) {
     <button onClick={() => setOuvert(true)} aria-label="Ouvrir le menu"
       className="md:hidden fixed top-4 left-3 z-30 bg-primary text-white p-2 rounded-lg shadow">
       <Menu size={22} />
-      {enAttente > 0 && (
+      {enAttente + aValider > 0 && (
         <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center ring-2 ring-white">
-          {enAttente > 99 ? "99+" : enAttente}
+          {enAttente + aValider > 99 ? "99+" : enAttente + aValider}
         </span>
       )}
     </button>
@@ -78,6 +94,9 @@ export default function Sidebar({ user }) {
                 active ? "bg-white/20 text-white" : "text-white/70 hover:bg-white/10 hover:text-white"
               }`}>
               {icon}{label}
+              {to === "/caisse" && aValider > 0 && (
+                <span className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center ring-2 ring-white/70">{aValider}</span>
+              )}
               {to === "/demandes" && enAttente > 0 && (
                 <span className="ml-auto min-w-[20px] h-5 px-1.5 rounded-full bg-red-600 text-white text-xs font-bold flex items-center justify-center ring-2 ring-white/70">
                   {enAttente > 99 ? "99+" : enAttente}

@@ -48,6 +48,7 @@ export default function Depenses() {
   const [personnalisees, setPersonnalisees] = useState([]);
   const [newDep, setNewDep] = useState({ libelle: "", montant: "" });
   const [loading, setLoading] = useState(false);
+  const admin = JSON.parse(localStorage.getItem("user") || "{}").role === "admin";
   const setMessage = (m) => { if (m) (m.startsWith("❌") ? signaler : informer)(m.replace(/^\S+\s/, "")); };
 
   const updateChargesFixes = (i, val) =>
@@ -80,7 +81,12 @@ export default function Depenses() {
       });
       const data = await res.json();
       setMessage(res.ok ? `✅ ${data.message}` : `❌ ${data.message}`);
-      setTimeout(() => setMessage(""), 4000);
+      // vider le formulaire pour éviter d'enregistrer deux fois
+      if (res.ok) {
+        setChargesFixes(CHARGES_FIXES.map(l => ({ libelle: l, montant: "" })));
+        setAutresCharges(AUTRES_CHARGES.map(l => ({ libelle: l, montant: "" })));
+        setPersonnalisees([]);
+      }
     } catch { setMessage("❌ Erreur réseau."); }
     finally { setLoading(false); }
   };
@@ -92,7 +98,8 @@ export default function Depenses() {
         <p className="text-gray-400 text-sm mt-1">Saisissez les montants pour chaque catégorie</p>
       </div>
 
-      <SectionDepense title="Charges fixes" list={chargesFixes} onChange={updateChargesFixes} />
+      {admin ? <SectionDepense title="Charges fixes" list={chargesFixes} onChange={updateChargesFixes} />
+        : <p className="text-sm text-gray-500">Ces dépenses sont payées avec la petite caisse. Les charges fixes sont réglées par l'admin.</p>}
       <SectionDepense title="Autres charges" list={autresCharges} onChange={updateAutresCharges} />
 
       {/* Dépenses personnalisées */}

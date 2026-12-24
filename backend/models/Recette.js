@@ -47,6 +47,8 @@ const recetteSchema = new mongoose.Schema({
   departLe:          { type: Date },
   departPar:         { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   motifSolde:        { type: String },
+  // écart de prix des nuits passées dans une autre chambre
+  ajustement:        { type: Number, default: 0 },
   annulationTardive: { type: Boolean, default: false }, // somme gardée, chambre libérée
   modifications: [{
     ancienneChambre: Number,

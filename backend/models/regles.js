@@ -16,7 +16,7 @@ export const paye = (r) =>
 
 export function nouveauMontant(r, depart, erreurSaisie = false) {
   const nuits = jours(r.dateDebut, depart);
-  const plein = r.prixParNuit * nuits;
+  const plein = r.prixParNuit * nuits + (r.ajustement || 0);
   if (erreurSaisie) return plein;
   // Prolongation
   if (depart > r.dateDepart) return Math.max(r.montantTotal, plein);
