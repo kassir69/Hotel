@@ -1,6 +1,7 @@
 // pages/Dashboard.jsx
 import { useState, useEffect } from "react";
 import DashboardCard from "../components/DashboardCard";
+import SituationChambres from "../components/SituationChambres";
 import { informer, erreur as signaler } from "../dialogue.jsx";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
@@ -58,8 +59,10 @@ export default function Dashboard() {
     <div className="p-6 space-y-8">
       <div>
         <h1 className="font-display text-2xl text-gray-800 font-bold">Tableau de bord</h1>
-        <p className="text-gray-400 text-sm mt-1">Résumé financier du jour</p>
+        <p className="text-gray-400 text-sm mt-1">Les chambres et les finances du jour</p>
       </div>
+
+      <SituationChambres />
 
       {/* Cartes du jour */}
       <div>
