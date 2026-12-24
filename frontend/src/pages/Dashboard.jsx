@@ -126,14 +126,15 @@ export default function Dashboard() {
   const chambres = hotel.chambres.filter(c => c.active !== false).sort((a, b) => a.numero - b.numero);
 
   const situation = (c) => {
-    if (presents.some(r => r.numChambre === c.numero)) return ["Occupée", "bg-primary text-white"];
-    if (c.etat === "panne") return ["En panne", "bg-gray-700 text-white"];
+    const occupee = presents.some(r => r.numChambre === c.numero);
+    if (c.etat === "panne") return ["En panne", "bg-gray-700 text-white", occupee];
+    if (occupee) return ["Occupée", "bg-primary text-white", true];
     if (c.etat === "a_nettoyer") return ["À nettoyer", "bg-amber-200 text-amber-900"];
     if (valables.some(r => r.numChambre === c.numero && !r.departLe && debut(r) <= jour && fin(r) > jour))
       return ["Attendue", "bg-white text-primary ring-2 ring-primary"];
     return ["Libre", "bg-[#F3F1E6] text-gray-600"];
   };
-  const occupees = chambres.filter(c => situation(c)[0] === "Occupée").length;
+  const occupees = chambres.filter(c => situation(c)[2]).length;
   const impayes = valables.filter(r => r.montantTotal > paye(r));
   const reste = impayes.reduce((s, r) => s + r.montantTotal - paye(r), 0);
 
@@ -145,6 +146,8 @@ export default function Dashboard() {
   const ligne = (r) => { const [etiquette, teinte] = argent(r); return { r, etiquette, teinte }; };
   const arrivees = valables.filter(r => !r.arriveeLe && !r.departLe && debut(r) === jour).map(ligne);
   const departs = presents.filter(r => fin(r) <= jour).map(ligne);
+
+  const pannes = chambres.filter(c => c.etat === "panne");
 
   const occupation = (
     <Carte titre="Taux d'occupation" valeur={`${chambres.length ? Math.round((100 * occupees) / chambres.length) : 0} %`}
@@ -192,6 +195,18 @@ export default function Dashboard() {
         {occupation}
         {encaisser}
       </div>
+
+      {pannes.length > 0 && (
+        <Link to="/etat-chambres" className="block bg-red-50 border border-red-300 rounded-2xl p-4">
+          <h2 className="font-semibold text-sm text-red-800 mb-1">⚠️ Pannes et dégâts ({pannes.length})</h2>
+          {pannes.map(c => (
+            <p key={c._id} className="text-sm text-gray-800 py-1">
+              <b>Chambre {c.numero}</b> : {c.note}
+              {presents.some(r => r.numChambre === c.numero) && <span className="text-red-700"> (un client est dedans)</span>}
+            </p>
+          ))}
+        </Link>
+      )}
 
       <div className={`grid grid-cols-1 gap-3 ${admin ? "lg:grid-cols-5" : ""}`}>
         {admin && (
