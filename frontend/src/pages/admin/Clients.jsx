@@ -143,7 +143,7 @@ export default function Clients() {
           <h2 className="px-4 py-3 text-sm font-semibold text-secondary">Séjours modifiés ({modifications.length})</h2>
           <table className="min-w-full text-sm">
             <thead className="bg-yellow-50 text-secondary text-xs uppercase">
-              <tr>{["Client","Chambre","Départ","Montant","Motif","Modifié par","Le"].map(h => <th key={h} className="py-2 px-4 text-left">{h}</th>)}</tr>
+              <tr>{["Client","Chambre","Départ","Montant / chambre","Motif","Modifié par","Le"].map(h => <th key={h} className="py-2 px-4 text-left">{h}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-gray-50">
               {modifications.map(m => (
@@ -151,9 +151,11 @@ export default function Clients() {
                   <td className="py-3 px-4">{m.client.nom}</td>
                   <td className="py-3 px-4">#{m.client.numChambre}</td>
                   <td className="py-3 px-4">
-                    {new Date(m.ancienDepart).toLocaleDateString("fr-FR", { timeZone: "UTC" })} → {new Date(m.nouveauDepart).toLocaleDateString("fr-FR", { timeZone: "UTC" })}
+                    {m.nouvelleChambre ? "—" : `${new Date(m.ancienDepart).toLocaleDateString("fr-FR", { timeZone: "UTC" })} → ${new Date(m.nouveauDepart).toLocaleDateString("fr-FR", { timeZone: "UTC" })}`}
                   </td>
-                  <td className="py-3 px-4">{m.ancienMontant?.toLocaleString("fr-FR")} → {m.nouveauMontant?.toLocaleString("fr-FR")} F</td>
+                  <td className="py-3 px-4">
+                    {m.nouvelleChambre ? `Chambre ${m.ancienneChambre} → ${m.nouvelleChambre}` : `${m.ancienMontant?.toLocaleString("fr-FR")} → ${m.nouveauMontant?.toLocaleString("fr-FR")} F`}
+                  </td>
                   <td className="py-3 px-4">{m.motif}</td>
                   <td className="py-3 px-4">{m.par?.name || "—"}</td>
                   <td className="py-3 px-4 text-xs">{new Date(m.le).toLocaleString("fr-FR")}</td>

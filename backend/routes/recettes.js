@@ -142,6 +142,49 @@ router.post("/:id/paiements", verifyToken, async (req, res) => {
   } catch (err) { echec(res, err, "Erreur paiement:"); }
 });
 
+// PATCH /api/recettes/:id/chambre — déplacer le client, au même prix
+router.patch("/:id/chambre", verifyToken, async (req, res) => {
+  try {
+    const motif = typeof req.body.motif === "string" ? req.body.motif.trim() : "";
+    if (motif.length < 3) return res.status(400).json({ message: "Le motif est obligatoire." });
+
+    const recette = await lire(req, res);
+    if (!recette) return;
+    if (recette.departLe) return res.status(400).json({ message: "Le client est déjà parti." });
+
+    const numero = Number(req.body.numChambre);
+    const chambre = await Chambre.findOne({ numero, active: true });
+    if (!chambre || numero === recette.numChambre)
+      return res.status(400).json({ message: "Choisissez une autre chambre." });
+    if (chambre.etat === "panne") return res.status(409).json({ message: `Chambre ${numero} en panne.` });
+
+    // Seules les nuits restantes doivent être libres
+    const debut = new Date(Math.max(aujourdhui(), recette.dateDebut));
+    const conflit = await Recette.findOne({
+      _id: { $ne: recette._id }, numChambre: numero,
+      dateDebut: { $lt: recette.dateDepart }, dateDepart: { $gt: debut },
+      annulationTardive: { $ne: true },
+    });
+    if (conflit) return res.status(409).json({ message: `Chambre ${numero} déjà réservée sur cette période.` });
+    if (await demandeSur(numero, debut, recette.dateDepart))
+      return res.status(409).json({ message: `Chambre ${numero} : une demande en ligne est en attente (voir Demandes).` });
+
+    const ancienne = recette.numChambre;
+    recette.modifications.push({ ancienneChambre: ancienne, nouvelleChambre: numero, motif, par: req.user.id });
+    recette.numChambre = numero;
+    recette.chambreType = chambre.type;
+    await recette.save();
+
+    // La chambre quittée par un client déjà arrivé est à nettoyer
+    if (recette.arriveeLe)
+      await Chambre.updateOne(
+        { numero: ancienne, etat: { $ne: "panne" } },
+        { etat: "a_nettoyer", etatPar: req.user.id, etatLe: new Date() }
+      );
+    res.json({ message: `Client déplacé en chambre ${numero}.` });
+  } catch (err) { echec(res, err, "Erreur changement de chambre:"); }
+});
+
 router.patch("/:id/arrivee", verifyToken, async (req, res) => {
   try {
     const recette = await lire(req, res);

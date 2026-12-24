@@ -49,6 +49,8 @@ const recetteSchema = new mongoose.Schema({
   motifSolde:        { type: String },
   annulationTardive: { type: Boolean, default: false }, // somme gardée, chambre libérée
   modifications: [{
+    ancienneChambre: Number,
+    nouvelleChambre: Number,
     ancienDepart:  Date,
     nouveauDepart: Date,
     ancienMontant: Number,

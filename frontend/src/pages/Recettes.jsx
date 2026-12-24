@@ -67,6 +67,9 @@ export default function Recettes() {
   const [motifSolde, setMotifSolde] = useState("");
   const [erreurSaisie, setErreurSaisie] = useState(false);
   const [envoi, setEnvoi] = useState(false);
+  const [aDeplacer, setADeplacer] = useState(null); // changement de chambre
+  const [nouvelleChambre, setNouvelleChambre] = useState("");
+  const [motifChambre, setMotifChambre] = useState("");
   const admin = JSON.parse(localStorage.getItem("user") || "{}").role === "admin";
 
   const token   = localStorage.getItem("token");
@@ -221,6 +224,14 @@ export default function Recettes() {
 
   const annulationATemps = aAnnuler && (erreurSaisie || aAnnuler.dateDebut.slice(0, 10) >= jourUTC(2));
 
+  // Chambres libres pour les nuits restantes (le serveur vérifie aussi les demandes en ligne)
+  const libresPour = (r) => chambres.filter(c => {
+    const debut = r.dateDebut.slice(0, 10) > jourUTC() ? r.dateDebut.slice(0, 10) : jourUTC();
+    return c.numero !== r.numChambre && c.etat !== "panne" && !reservations.some(x =>
+      x._id !== r._id && !x.annulationTardive && x.numChambre === c.numero &&
+      x.dateDebut.slice(0, 10) < r.dateDepart.slice(0, 10) && x.dateDepart.slice(0, 10) > debut);
+  });
+
   const actions = (r) => (
     <>
                     <button onClick={() => telechargerRecu(r)} className="text-blue-700 hover:underline">Reçu</button>
@@ -235,6 +246,7 @@ export default function Recettes() {
                         {r.departLe && <span className="text-gray-400">Parti</span>}
                         <button onClick={() => ouvrirArgent(r)} className="text-green-700 hover:underline">Paiement</button>
                         {!r.departLe && <button onClick={() => ouvrirModification(r)} className="text-secondary hover:underline">Modifier</button>}
+                        {!r.departLe && <button onClick={() => { setADeplacer(r); setNouvelleChambre(""); setMotifChambre(""); }} className="text-purple-700 hover:underline">Changer de chambre</button>}
                         {!r.departLe && (!r.arriveeLe || admin) && (
                           <button onClick={() => { setAAnnuler(r); setMotif(""); setErreurSaisie(false); setMode(r.modePaiement || "Comptant"); }} className="text-red-500 hover:text-red-700">Annuler</button>
                         )}
@@ -282,6 +294,29 @@ export default function Recettes() {
                   {reste > 0 ? "Encaisser" : "Rembourser"}
                 </button>
               )}
+            </div>
+          </form>
+        </div>
+      )}
+
+      {aDeplacer && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4">
+          <form onSubmit={e => { e.preventDefault(); appeler(aDeplacer, "chambre", "PATCH", { numChambre: Number(nouvelleChambre), motif: motifChambre }, () => setADeplacer(null)); }}
+            className="bg-white rounded-2xl p-6 w-full max-w-md space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <h3 className="font-display text-lg text-primary font-bold">Changer de chambre</h3>
+            <p className="text-sm text-gray-600">{aDeplacer.nom} — actuellement chambre #{aDeplacer.numChambre}. Le prix ne change pas.</p>
+            <select required value={nouvelleChambre} onChange={e => setNouvelleChambre(e.target.value)} className={champ + " bg-white"}>
+              <option value="" disabled>Nouvelle chambre...</option>
+              {libresPour(aDeplacer).map(c => (
+                <option key={c.numero} value={c.numero}>#{c.numero} — {c.type}{c.etat === "a_nettoyer" ? " (à nettoyer)" : ""}</option>
+              ))}
+            </select>
+            {libresPour(aDeplacer).length === 0 && <p className="text-sm text-red-600">Aucune chambre libre sur ces dates.</p>}
+            <textarea value={motifChambre} onChange={e => setMotifChambre(e.target.value)} required minLength={3} rows={2}
+              placeholder="Motif (obligatoire)" className={champ} />
+            <div className="flex gap-3 justify-end">
+              <button type="button" onClick={() => setADeplacer(null)} className="bg-gray-100 text-gray-600 px-5 py-2.5 rounded-lg text-sm font-medium">Retour</button>
+              <button type="submit" disabled={envoi} className="bg-primary text-white px-5 py-2.5 rounded-lg text-sm font-semibold disabled:opacity-50">Confirmer</button>
             </div>
           </form>
         </div>
