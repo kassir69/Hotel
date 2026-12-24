@@ -14,6 +14,7 @@ import chambresRoutes from "./routes/chambres.js";
 import publicRoutes from "./routes/public.js";
 import demandesRoutes from "./routes/demandes.js";
 import caisseRoutes from "./routes/caisse.js";
+import journalRoutes from "./routes/journal.js";
 
 import rapportMensuelRoutes from "./routes/rapportMensuel.js";
 
@@ -52,6 +53,7 @@ app.use("/api/chambres", chambresRoutes);
 app.use("/api/public", publicRoutes);
 app.use("/api/demandes", demandesRoutes);
 app.use("/api/caisse", caisseRoutes);
+app.use("/api/journal", journalRoutes);
 
 app.use("/api/rapport-mensuel", rapportMensuelRoutes);
 

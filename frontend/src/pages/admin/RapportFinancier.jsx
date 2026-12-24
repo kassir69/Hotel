@@ -4,6 +4,8 @@ import { ChevronLeft, ChevronRight, FileText, FileSpreadsheet } from "lucide-rea
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
+import { rapportDuJour } from "../../rapportJour";
+import { erreur } from "../../dialogue";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
@@ -35,6 +37,24 @@ export default function RapportFinancier() {
   };
 
   useEffect(() => { fetchData(month, year); }, [month, year]);
+
+  // Rapport d'une journée (la date du téléphone ou de l'ordinateur)
+  const [date, setDate] = useState(() => new Date().toLocaleDateString("en-CA"));
+  const [envoi, setEnvoi] = useState(false);
+  const pdfDuJour = async () => {
+    setEnvoi(true);
+    try {
+      const de = new Date(`${date}T00:00`), a = new Date(de);
+      a.setDate(a.getDate() + 1);
+      const res = await fetch(`${API}/api/journal?de=${de.toISOString()}&a=${a.toISOString()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j.message);
+      rapportDuJour(j, date);
+    } catch (err) { erreur(err.message || "Impossible de créer le rapport."); }
+    finally { setEnvoi(false); }
+  };
 
   const prevMonth = () => { if (month === 1) { setMonth(12); setYear(y => y-1); } else setMonth(m => m-1); };
   const nextMonth = () => { if (month === 12) { setMonth(1); setYear(y => y+1); } else setMonth(m => m+1); };
@@ -242,6 +262,18 @@ export default function RapportFinancier() {
           <button onClick={exportExcel} disabled={!data || loading}
             className="flex items-center gap-2 bg-secondary text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-yellow-800 transition disabled:opacity-50">
             <FileSpreadsheet size={16} /> Excel (2 feuilles)
+          </button>
+        </div>
+      </div>
+
+      <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm space-y-3">
+        <h2 className="font-semibold text-gray-800">Rapport du jour</h2>
+        <p className="text-sm text-gray-400">Arrivées, départs, argent encaissé, annulations, dépenses, caisse et pannes.</p>
+        <div className="flex gap-3 flex-wrap">
+          <input type="date" value={date} onChange={e => setDate(e.target.value)} className="border border-gray-200 rounded-lg px-3 py-2 text-sm" />
+          <button onClick={pdfDuJour} disabled={!date || envoi}
+            className="flex items-center gap-2 bg-primary text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-red-900 transition disabled:opacity-50">
+            <FileText size={16} /> {envoi ? "Préparation..." : "Rapport du jour (PDF)"}
           </button>
         </div>
       </div>
