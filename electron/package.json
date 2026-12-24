@@ -1,0 +1,22 @@
+{
+  "name": "hotel-appolon",
+  "version": "1.0.0",
+  "description": "Application de gestion - Hôtel Appolon",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build-win": "electron-builder --win"
+  },
+  "build": {
+    "appId": "com.hotel.appolon",
+    "productName": "Hotel Appolon",
+    "forceCodeSigning": false,
+    "win": {
+      "target": "portable"
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.1.3",
+    "electron-builder": "^26.0.12"
+  }
+}
