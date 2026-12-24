@@ -15,7 +15,7 @@ router.post("/bulk", verifyToken, async (req, res) => {
 
     // On ne reprend que les champs autorisés ; la réception paie avec la petite caisse
     const admin = req.user.role === "admin";
-    const { plafond } = await reglages();
+    const { plafond, whatsapp } = await reglages();
     const depensesAEnregistrer = depenses
       .filter(d => Number(d.montant) > 0)
       .map(d => ({
@@ -37,8 +37,14 @@ router.post("/bulk", verifyToken, async (req, res) => {
     }
 
     const created = await Depense.insertMany(depensesAEnregistrer);
-    const attente = created.filter(d => d.statut === "en_attente").length;
+    const enAttente = created.filter(d => d.statut === "en_attente");
+    const attente = enAttente.length;
+    // Message tout prêt pour prévenir l'admin
+    const texte = "Hôtel Appolon : j'ai besoin de votre accord pour " +
+      enAttente.map(d => `${d.libelle} (${d.montant.toLocaleString("fr-FR")} F)`).join(", ") +
+      ". Voir la page Caisse de l'application.";
     res.status(201).json({
+      lienWhatsapp: attente && whatsapp ? `https://wa.me/${whatsapp.slice(1)}?text=${encodeURIComponent(texte)}` : null,
       message: `${created.length - attente} dépense(s) enregistrée(s).` +
         (attente ? ` ${attente} en attente de l'accord de l'admin (au-dessus de ${plafond.toLocaleString("fr-FR")} F).` : ""),
     });

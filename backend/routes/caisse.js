@@ -15,13 +15,13 @@ const echec = (res, err) => { console.error("Erreur caisse:", err); res.status(5
 router.get("/", verifyToken, async (req, res) => {
   try {
     const moi = req.user.role === "admin" ? {} : { createdBy: req.user.id };
-    const [{ fond, plafond }, solde, attente, comptages] = await Promise.all([
+    const [{ fond, plafond, whatsapp }, solde, attente, comptages] = await Promise.all([
       reglages(),
       soldePetiteCaisse(),
       Depense.find({ ...moi, statut: "en_attente" }).setOptions({ toutes: true }).populate("createdBy", "name").sort({ date: -1 }),
       Comptage.find(req.user.role === "admin" ? {} : { par: req.user.id }).populate("par", "name").sort({ le: -1 }).limit(30),
     ]);
-    res.json({ fond, plafond, solde, attente, comptages });
+    res.json({ fond, plafond, whatsapp, solde, attente, comptages });
   } catch (err) { echec(res, err); }
 });
 
@@ -30,8 +30,11 @@ router.patch("/reglages", verifyToken, admin, async (req, res) => {
     const fond = entier(req.body.fond), plafond = entier(req.body.plafond);
     if (!fond || !plafond) return res.status(400).json({ message: "Indiquez le fonds et le plafond." });
     if (plafond >= fond) return res.status(400).json({ message: "Le plafond doit être plus petit que le fonds." });
+    const whatsapp = String(req.body.whatsapp || "").replace(/[\s().-]/g, "");
+    if (whatsapp && !/^\+\d{8,15}$/.test(whatsapp))
+      return res.status(400).json({ message: "Numéro WhatsApp avec l'indicatif, ex. +1 514 123 4567." });
     const r = await reglages();
-    r.fond = fond; r.plafond = plafond;
+    r.fond = fond; r.plafond = plafond; r.whatsapp = whatsapp;
     await r.save();
     res.json({ message: "Réglages enregistrés." });
   } catch (err) { echec(res, err); }

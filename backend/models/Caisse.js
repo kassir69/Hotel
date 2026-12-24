@@ -8,6 +8,7 @@ export const Reglage = mongoose.model("Reglage", new mongoose.Schema({
   cle:     { type: String, unique: true, default: "caisse" },
   fond:    { type: Number, default: 100000 },
   plafond: { type: Number, default: 25000 }, // au-delà : accord de l'admin
+  whatsapp: { type: String, default: "" },   // numéro de l'admin, avec l'indicatif
 }));
 
 export const Appro = mongoose.model("Appro", new mongoose.Schema({

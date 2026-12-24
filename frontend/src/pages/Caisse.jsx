@@ -14,7 +14,7 @@ export default function Caisse() {
   const [compte, setCompte] = useState("");
   const [note, setNote] = useState("");
   const [ajout, setAjout] = useState("");
-  const [reglages, setReglages] = useState({ fond: "", plafond: "" });
+  const [reglages, setReglages] = useState({ fond: "", plafond: "", whatsapp: "" });
   const [envoi, setEnvoi] = useState(false);
   const headers = { Authorization: `Bearer ${localStorage.getItem("token")}`, "Content-Type": "application/json" };
 
@@ -28,7 +28,7 @@ export default function Caisse() {
     } catch (err) { signaler(err.message); }
   };
 
-  useEffect(() => { charger().then(d => d && setReglages({ fond: d.fond, plafond: d.plafond })); }, []);
+  useEffect(() => { charger().then(d => d && setReglages({ fond: d.fond, plafond: d.plafond, whatsapp: d.whatsapp || "" })); }, []);
 
   const envoyer = async (url, method, body, titre) => {
     setEnvoi(true);
@@ -58,6 +58,10 @@ export default function Caisse() {
       envoyer(`/depenses/${d._id}`, "PATCH", { decision });
   };
 
+  // Ouvre WhatsApp avec un message tout prêt pour l'admin
+  const lien = (texte) => `https://wa.me/${data?.whatsapp?.slice(1)}?text=${encodeURIComponent(`Hôtel Appolon : ${texte}`)}`;
+  const vert = "inline-block bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-semibold";
+
   if (!data) return <div className="p-8 text-gray-400">Chargement...</div>;
 
   return (
@@ -82,10 +86,19 @@ export default function Caisse() {
               <label className="text-sm text-gray-600">Plafond
                 <input type="number" required min="1" value={reglages.plafond} onChange={e => setReglages({ ...reglages, plafond: e.target.value })} className={champ} />
               </label>
+              <label className="text-sm text-gray-600 sm:col-span-3">Votre numéro WhatsApp (avec l'indicatif)
+                <input type="tel" value={reglages.whatsapp} onChange={e => setReglages({ ...reglages, whatsapp: e.target.value })} placeholder="+1 514 123 4567" className={champ} />
+              </label>
               <button disabled={envoi} className={bouton}>Enregistrer</button>
             </form>
           </>
         )}
+        {!admin && data.whatsapp && (
+          <a href={lien(`il reste ${F(data.solde)} dans la petite caisse, merci de la recharger.`)} target="_blank" rel="noreferrer" className={vert}>
+            Demander de l'argent sur WhatsApp
+          </a>
+        )}
+        {!admin && !data.whatsapp && <p className="text-sm text-gray-400">L'admin n'a pas encore enregistré son numéro WhatsApp.</p>}
       </div>
 
       {data.attente.length > 0 && (
@@ -94,6 +107,11 @@ export default function Caisse() {
           {data.attente.map(d => (
             <div key={d._id} className="flex items-center justify-between flex-wrap gap-2 text-sm border-t border-gray-100 pt-3">
               <span>{d.libelle} — <b>{F(d.montant)}</b> — {d.createdBy?.name || "—"}</span>
+              {!admin && data.whatsapp && (
+                <a href={lien(`j'ai besoin de votre accord pour ${d.libelle} (${F(d.montant)}). Voir la page Caisse de l'application.`)} target="_blank" rel="noreferrer" className={vert}>
+                  Prévenir l'admin
+                </a>
+              )}
               {admin && (
                 <span className="flex gap-3">
                   <button onClick={() => decider(d, "validee")} className={bouton}>Accepter</button>

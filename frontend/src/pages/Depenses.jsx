@@ -48,6 +48,7 @@ export default function Depenses() {
   const [personnalisees, setPersonnalisees] = useState([]);
   const [newDep, setNewDep] = useState({ libelle: "", montant: "" });
   const [loading, setLoading] = useState(false);
+  const [lienWhatsapp, setLienWhatsapp] = useState(null);
   const admin = JSON.parse(localStorage.getItem("user") || "{}").role === "admin";
   const setMessage = (m) => { if (m) (m.startsWith("❌") ? signaler : informer)(m.replace(/^\S+\s/, "")); };
 
@@ -81,6 +82,7 @@ export default function Depenses() {
       });
       const data = await res.json();
       setMessage(res.ok ? `✅ ${data.message}` : `❌ ${data.message}`);
+      setLienWhatsapp(data.lienWhatsapp || null);
       // vider le formulaire pour éviter d'enregistrer deux fois
       if (res.ok) {
         setChargesFixes(CHARGES_FIXES.map(l => ({ libelle: l, montant: "" })));
@@ -97,6 +99,13 @@ export default function Depenses() {
         <h1 className="font-display text-2xl text-gray-800 font-bold">Dépenses du jour</h1>
         <p className="text-gray-400 text-sm mt-1">Saisissez les montants pour chaque catégorie</p>
       </div>
+
+      {lienWhatsapp && (
+        <div className="bg-green-50 border border-green-200 rounded-2xl p-4 flex items-center justify-between flex-wrap gap-3">
+          <p className="text-sm text-gray-700">Une dépense attend l'accord de l'admin.</p>
+          <a href={lienWhatsapp} target="_blank" rel="noreferrer" className="bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-semibold">Prévenir l'admin sur WhatsApp</a>
+        </div>
+      )}
 
       {admin ? <SectionDepense title="Charges fixes" list={chargesFixes} onChange={updateChargesFixes} />
         : <p className="text-sm text-gray-500">Ces dépenses sont payées avec la petite caisse. Les charges fixes sont réglées par l'admin.</p>}
