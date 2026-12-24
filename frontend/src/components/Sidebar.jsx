@@ -45,7 +45,7 @@ export default function Sidebar({ user }) {
   }, [enAttente]);
 
   const employeLinks = [
-    { to: "/",         icon: <LayoutDashboard size={18} />, label: "Dashboard" },
+    { to: "/",         icon: <LayoutDashboard size={18} />, label: "Tableau de bord" },
     { to: "/demandes",      icon: <Inbox size={18} />,           label: "Demandes" },
     { to: "/calendrier",    icon: <CalendarDays size={18} />,    label: "Calendrier" },
     { to: "/etat-chambres", icon: <Sparkles size={18} />,        label: "État des chambres" },
@@ -55,19 +55,28 @@ export default function Sidebar({ user }) {
   ];
 
   const adminLinks = [
-    { to: "/",              icon: <LayoutDashboard size={18} />, label: "Dashboard" },
+    { to: "/",              icon: <LayoutDashboard size={18} />, label: "Tableau de bord" },
     { to: "/demandes",      icon: <Inbox size={18} />,           label: "Demandes" },
     { to: "/calendrier",    icon: <CalendarDays size={18} />,    label: "Calendrier" },
     { to: "/etat-chambres", icon: <Sparkles size={18} />,        label: "État des chambres" },
     { to: "/clients",       icon: <UserCheck size={18} />,       label: "Clients" },
     { to: "/depenses-admin",icon: <ArrowDownCircle size={18} />, label: "Dépenses" },
     { to: "/caisse",   icon: <Wallet size={18} />,          label: "Caisse" },
-    { to: "/rapport",       icon: <FileText size={18} />,        label: "Rapport financier" },
+    { to: "/rapport",       icon: <FileText size={18} />,        label: "Rapports" },
     { to: "/chambres",      icon: <BedDouble size={18} />,       label: "Chambres" },
     { to: "/utilisateurs",  icon: <Users size={18} />,           label: "Utilisateurs" },
   ];
 
   const links = user?.role === "admin" ? adminLinks : employeLinks;
+
+  // Menu rangé par groupes
+  const groupes = [
+    ["", ["/"]],
+    ["Hébergement", ["/demandes", "/calendrier", "/etat-chambres", "/recettes", "/clients", "/chambres"]],
+    ["Argent", ["/depenses", "/depenses-admin", "/caisse", "/rapport"]],
+    ["Réglages", ["/utilisateurs"]],
+  ].map(([titre, chemins]) => [titre, chemins.map(c => links.find(l => l.to === c)).filter(Boolean)])
+   .filter(([, liste]) => liste.length);
 
   return (
     <>
@@ -81,17 +90,20 @@ export default function Sidebar({ user }) {
       )}
     </button>
     {ouvert && <div onClick={() => setOuvert(false)} className="md:hidden fixed inset-0 bg-black/40 z-30" />}
-    <div className={`w-60 shrink-0 bg-primary text-white flex flex-col h-full shadow-xl fixed md:static inset-y-0 left-0 z-40 transition-transform md:translate-x-0 ${ouvert ? "translate-x-0" : "-translate-x-full"}`}>
-      <div className="px-4 py-6 border-b border-white/10 flex justify-center">
+    <div className={`w-60 shrink-0 bg-white border-r-4 border-secondary flex flex-col h-full fixed md:static inset-y-0 left-0 z-40 transition-transform md:translate-x-0 ${ouvert ? "translate-x-0 shadow-xl" : "-translate-x-full"}`}>
+      <div className="px-4 py-4 border-b border-gray-100 flex justify-center">
         <img src="/Logo.png" alt="Hôtel Appolon" className="h-20 object-contain" />
       </div>
-      <nav className="flex-1 overflow-y-auto px-4 py-6 space-y-1">
-        {links.map(({ to, icon, label }) => {
+      <nav className="flex-1 overflow-y-auto px-3 py-3">
+        {groupes.map(([titre, liste]) => (
+        <div key={titre || "accueil"} className="space-y-1">
+        {titre && <p className="px-3 pt-4 pb-1 text-[11px] font-bold uppercase tracking-wider text-secondary">{titre}</p>}
+        {liste.map(({ to, icon, label }) => {
           const active = location.pathname === to;
           return (
             <Link key={to} to={to} onClick={() => setOuvert(false)}
-              className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
-                active ? "bg-white/20 text-white" : "text-white/70 hover:bg-white/10 hover:text-white"
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
+                active ? "bg-primary text-white" : "text-gray-600 hover:bg-[#F3F1E6] hover:text-primary"
               }`}>
               {icon}{label}
               {to === "/caisse" && aValider > 0 && (
@@ -105,10 +117,12 @@ export default function Sidebar({ user }) {
             </Link>
           );
         })}
+        </div>
+        ))}
       </nav>
-      <div className="px-6 py-4 border-t border-white/10">
-        <p className="text-white/50 text-xs uppercase tracking-widest mb-1">Connecté</p>
-        <p className="text-white text-sm font-semibold truncate">{user?.name}</p>
+      <div className="px-6 py-4 border-t border-gray-100">
+        <p className="text-gray-400 text-xs uppercase tracking-widest mb-1">Connecté</p>
+        <p className="text-gray-800 text-sm font-semibold truncate">{user?.name}</p>
       </div>
     </div>
     </>
