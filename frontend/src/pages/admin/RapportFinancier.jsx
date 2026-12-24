@@ -6,6 +6,7 @@ import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 import { rapportDuJour } from "../../rapportJour";
 import { erreur } from "../../dialogue";
+import Analyse from "../../components/Analyse";
 
 const API = import.meta.env.VITE_API_URL || "http://localhost:5000";
 const MOIS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
@@ -306,6 +307,8 @@ export default function RapportFinancier() {
           ))}
         </div>
       )}
+
+      <Analyse month={month} year={year} />
 
       {/* Tableau journalier */}
       {loading ? <p className="text-gray-400 text-sm">Chargement...</p> : data ? (
