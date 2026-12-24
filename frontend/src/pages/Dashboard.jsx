@@ -65,6 +65,19 @@ export default function Dashboard() {
   const user = JSON.parse(localStorage.getItem("user") || "{}");
   const [hotel, setHotel] = useState({ chambres: [], resas: [] });
 
+  // La chambre vient d'être nettoyée
+  const marquerPropre = async (c) => {
+    try {
+      const res = await fetch(`${API}/api/chambres/${c._id}/etat`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
+        body: JSON.stringify({ etat: "propre" }),
+      });
+      if (!res.ok) return signaler((await res.json()).message);
+      setHotel(h => ({ ...h, chambres: h.chambres.map(x => x._id === c._id ? { ...x, etat: "propre" } : x) }));
+    } catch { signaler("Erreur réseau."); }
+  };
+
   // Chambres et réservations, rafraîchies toutes les 30 secondes
   useEffect(() => {
     const headers = { Authorization: `Bearer ${localStorage.getItem("token")}` };
@@ -149,6 +162,8 @@ export default function Dashboard() {
 
   const pannes = chambres.filter(c => c.etat === "panne");
 
+  const aNettoyer = chambres.filter(c => c.etat === "a_nettoyer");
+
   const occupation = (
     <Carte titre="Taux d'occupation" valeur={`${chambres.length ? Math.round((100 * occupees) / chambres.length) : 0} %`}
       note={`${occupees} chambre(s) sur ${chambres.length}`}>
@@ -195,6 +210,18 @@ export default function Dashboard() {
         {occupation}
         {encaisser}
       </div>
+
+      {aNettoyer.length > 0 && (
+        <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4">
+          <h2 className="font-semibold text-sm text-amber-900 mb-1">🧹 À nettoyer ({aNettoyer.length})</h2>
+          {aNettoyer.map(c => (
+            <div key={c._id} className="flex items-center justify-between gap-3 py-1.5 text-sm text-gray-800">
+              <b>Chambre {c.numero}</b>
+              <button onClick={() => marquerPropre(c)} className="bg-green-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">C'est propre ✓</button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {pannes.length > 0 && (
         <Link to="/etat-chambres" className="block bg-red-50 border border-red-300 rounded-2xl p-4">
